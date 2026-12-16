@@ -1,0 +1,25 @@
+{
+  "title": "SCG-JEPA: Structured Controllable-Geometry Joint-Embedding Predictive Architectures (Papers #1 v6.8 & #2 v8.2)",
+  "upload_type": "software",
+  "version": "8.2",
+  "publication_date": "2026-12-16",
+  "access_right": "open",
+  "license": "mit",
+  "language": "eng",
+  "creators": [
+    {
+      "name": "ruina37520198-a11y",
+      "affiliation": "Independent Researcher, Taiwan",
+      "orcid": "0009-0005-2916-6121"
+    }
+  ],
+  "keywords": [
+    "JEPA",
+    "world models",
+    "representation learning",
+    "spectral excess-autonomy",
+    "equivariant representations",
+    "quasimetric learning",
+    "model-based planning"
+  ]
+}
