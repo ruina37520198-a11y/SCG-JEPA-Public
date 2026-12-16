@@ -5,6 +5,7 @@ type: software
 authors:
   - name: "SCG-JEPA Research Program"
 version: "8.2"
+doi: "10.5281/zenodo.25292372"
 date-released: "2026-12-16"
 license: MIT
 keywords:

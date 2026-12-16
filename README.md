@@ -5,6 +5,7 @@
 [![Paper #1 PDF](https://img.shields.io/badge/Paper%20%231-v6.8%20PDF-blue.svg)](paper1/scg_jepa_paper.pdf)
 [![Paper #2 PDF](https://img.shields.io/badge/Paper%20%232-v8.2%20PDF-purple.svg)](paper2/scg_jepa_paper2.pdf)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25292372.svg)](https://doi.org/10.5281/zenodo.25292372)
 
 > **Epistemic Discipline Notice**: SCG-JEPA is a falsification-driven research program. Every claim separates **claim types** (`[Proven]`, `[Axiom]`, `[Hypothesis]`) from **empirical verdicts** (`Supported`, `Partial / Confounded / Conditional`, `Not Supported`, `Falsified`). Both papers in this public release have undergone full internal cross-paper auditing (`A1–A5`, `B1–B14`, `C1–C14`) so all scopes, negative results, compute asymmetries, and statistical limits are disclosed transparently.
 
