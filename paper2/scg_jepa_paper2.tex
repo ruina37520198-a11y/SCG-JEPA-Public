@@ -1,0 +1,963 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,multirow,array,tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[round]{natbib}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{hyperref}
+
+\emergencystretch=1.5em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!65!black,
+  citecolor=teal!65!black,
+  urlcolor=blue!65!black,
+  pdftitle={SCG-JEPA v8.2: Spectral Excess-Autonomy, Appearance-Invariant Geometry, and Translation-Decoupled Spectral World Models Across 2D and 3D Manipulation},
+  pdfauthor={SCG-JEPA Research Program}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\blkdiag}{\operatorname{block\_diag}}
+\newcommand{\sg}{\operatorname{sg}}
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\ReLU}{\operatorname{ReLU}}
+\newcommand{\HSIC}{\operatorname{HSIC}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\cV}{\mathcal{V}}
+\newcommand{\cZ}{\mathcal{Z}}
+
+\title{\textbf{SCG-JEPA v8.2: Spectral Excess-Autonomy, Appearance-Invariant Geometry, and Translation-Decoupled Spectral World Models Across 2D and 3D Manipulation}}
+\author{SCG-JEPA Research Program}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Pixel-to-latent Joint-Embedding Predictive Architectures (JEPAs) avoid pixel decoding, yet lose fine object orientation under distractors or rely on symmetry-locked handcrafted filters. We present SCG-JEPA v8.2, a harmonic-free, symmetry-order-agnostic, color-free self-supervised world-model family with zero circular harmonics, zero learned $C_4$ convolutions, zero pixel decoders, zero palette rules, and zero pretraining (while using fixed Sobel/Laplacian/$|\mathrm{FFT2}|$ cues and self-synthesized counterfactuals). Four pillars anchor our framework: (i) Theorem P7*, a centered whitened spectral excess-autonomy contraction invariant under $O(D)$; (ii) Theorem P8's tight-frame covariance barrier and exact conditional weighted-MSE gap, zero-dropout BN/LN stability, and Theorem P9*'s Lipschitz orbit-tube synchronization; (iii) v8.0/v8.1 frozen-BN coarse counterfactuals, border-whitening/Laplacian cues, and 4-view factorial geometry; and (iv) 3D causal token-ablation discovery with 1-step Sobel re-centering and Proposition P11's windowed $|\mathrm{FFT2}|$ spectral encoding. Across 19/19 CPU invariants and descriptive 3-seed benchmarks (no formal significance tests at $n=3$; baselines are reduced-budget re-implementations without CF augmentations), SCG-JEPA reaches Monochrome ID/OOD $b\mathrm{Rot}$ $0.967/0.945$, Official Push-T Dist.\ ID/OOD lin $0.713/+0.500$ (v8.0) and ID $0.749$ / OOD $0.396$ (v8.1), fixed-zoom $C_4$-cross ID/OOD $0.825/0.698$, and custom-collected 3D OGBench distracting $C_4$-yaw $0.304/0.495$ ($9.55^\circ$ MLP MAE) with $50.0\%$ live 5-task success vs.\ CALI-SV $35.6\%$ and LeWM-Wide $4.4\%$ (3/3 seeds). Limits: CALI-SV leads clean control ($0.476$ max/$0.204$ fin PurePx; $62.2\%$ 3D), 2D representation gains decouple partially from live coverage, joint recolor+OOD stays hard ($0.251$ max/$0.065$ fin), and 3D Unseen-OOD live control drops to $0\%$.
+\end{abstract}
+
+% =============================================================================
+\section{Introduction, Motivation, and Honest Scope Boundaries}
+\label{sec:intro}
+% =============================================================================
+
+Joint-Embedding Predictive Architectures \citep{lecun2022path} learn world models by predicting future latent embeddings rather than reconstructing raw pixels, promising invariance to irrelevant background variation alongside compact representations for control. Following the maturation of image and video self-supervision \citep{assran2023ijepa,bardes2024vjepa,assran2025vjepa2} and heuristic-free Gaussian regularization in LeJEPA \citep{balestriero2025lejepa} and LeWorldModel (LeWM) \citep{maes2026leworldmodel}, a decisive bottleneck has emerged across both 2D and 3D manipulation: \emph{avoiding representation collapse does not guarantee controllable, distractor-free, fine-grained geometric state recovery}. When an autonomous background distractor evolves smoothly alongside a sparsely contacted passive object---whether a rigid T-block in 2D Push-T \citep{chi2023diffusion} or a tiny $5\times 5\text{ px}$ ($0.61\%$ image area) cube viewed from a 3D perspective camera in OGBench \citep{park2025ogbench}---standard pixel-to-latent JEPAs either entangle the distractor into the latent space or collapse object orientation into noise, half-turn ambiguity, or nonlinearly hidden subspaces.
+
+\paragraph{Why Paper \#1's Handcrafted Cartan-$C_4$ Module Was Retired.}
+In companion Paper \#1 \citep{scgjepa2026paper1} (v6.8), planar rigid-body orientation under distractors was addressed on low-resolution colored synthetic scenes ($R^2 = 0.923$) by an explicit Cartan moving-frame module (\texttt{HellingerC4FrameEncoder} + \texttt{SteerableHarmonicSO2Encoder}) built from handcrafted $32\times 32$ discrete $C_4$ convolutions and fixed circular harmonic banks ($m \in \{1, 2\}$). Our subsequent 3-seed v6.9 stress tests (documented in Section~\ref{sec:exp-comp} and Appendix~\ref{app:repro}; not part of Paper \#1) exposed three structural ceilings:
+\begin{enumerate}
+  \item \emph{Monochrome fragility:} Removing object-vs-background color cues dropped v6.9 \texttt{Split-Cartan-SE2} unseen-OOD linear $m=1$ orientation $R^2$ to $0.432 \pm 0.179$.
+  \item \emph{Symmetry lock-in:} Hardcoding harmonic order $m \in \{1, 2\}$ collapsed completely on $C_4$-symmetric crosses (\texttt{r2\_obs\_mlp} $= 0.017 \pm 0.017$, distractor leakage $0.246$) unless manually patched with a shape-specific $m=4$ bank.
+  \item \emph{Real human demonstration failure:} On official $96\times 96$ human demos (\texttt{lerobot/\allowbreak pusht\_image} \citep{lerobot2024pusht}, 160 training episodes), v6.9 stalled at linear orientation $R^2 = 0.132 \pm 0.067$ (Clean) and $0.090 \pm 0.022$ (Distracting), with severe distractor leakage ($0.735 \pm 0.177$) and stagnant live coverage ($0.101$--$0.102$).
+\end{enumerate}
+
+\paragraph{Harmonic-Free, Symmetry-Order-Agnostic, and Color-Free SSL Contract.}
+SCG-JEPA Paper \#2 (\textbf{v8.2}, synthesizing the 2D/3D progression \texttt{v7.5.2} $\to$ \texttt{v8.0} $\to$ \texttt{v8.1} $\to$ \texttt{v8.2-3D}; note that 2D \texttt{v7.5.2} is distinct in architecture from Paper \#1 Appendix B's exploratory 3-camera \texttt{v7.5-MVSlot}) retires circular harmonic filter banks and symmetry-order-locked ($m=1,2$) steerable convolutions under an explicit SSL contract:
+\begin{itemize}
+  \item \textbf{Zero} learned/steerable circular harmonic filter banks and \textbf{zero} symmetry-order-locked ($m \in \{1,2\}$) equivariant convolutions (while explicitly employing fixed, non-learned finite-difference Sobel and $D_4$-symmetric 4-neighbor Laplacian edge operators, $|\mathrm{FFT2}|$, and local $3\times 3$ \texttt{F.unfold}+MLP layers);
+  \item \textbf{Zero} pixel reconstruction decoder, \textbf{zero} color/palette segmentation rules, and \textbf{zero} hardcoded robot kinematics (e.g., UR5e forward/inverse kinematics);
+  \item \textbf{Zero} pretrained vision backbones, \textbf{zero} simulator-rendered paired clean/distractor frames (counterfactual views $(x, x_{\mathrm{cf}})$ are self-synthesized strictly from raw RGB during training), and \textbf{zero} ground-truth pose labels during representation training.
+\end{itemize}
+Whenever an analytic palette-based foreground teacher (Section~\ref{sec:exp-v80}, derived from Proposition~\ref{prop:app-mask-phase}) is evaluated for error-budget diagnosis, it is strictly isolated outside representation training (\texttt{diagnostic\_only\_\allowbreak never\_in\_\allowbreak ssl\_training = True}).
+
+\paragraph{Explicit Generality \& Inductive-Bias Scope Boundary.}
+Rather than overclaiming universal ``domain-agnosticism,'' Table~\ref{tab:scope} separates our general-purpose theoretical mechanisms (with their explicit assumptions) from 2D-planar and 3D-perspective structural priors. Crucially, when transitioning from 2D top-down Push-T to 3D perspective OGBench \texttt{visual-cube-single-v0}, we \emph{disable} 2D in-plane rotation $T_\alpha$ (Theorem~P9*) completely---because 3D perspective yaw produces occlusion and facet-foreshortening rather than 2D image-plane rotation---and replace single-object 2D salience with 3D-native causal token-ablation discovery and translation-invariant $|\mathrm{FFT2}|$ spectral geometry.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Honest component generality and inductive-bias scope audit across SCG-JEPA v8.2. We explicitly distinguish universal representation/optimization pillars from 2D-planar and 3D-perspective scene priors.}
+\label{tab:scope}
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Tier & Component / Theorem & Applicable Scope & Explicit Structural Prior / Limit \\
+\midrule
+\multirow{5}{*}{\textbf{Universal}}
+  & Thm.~\ref{thm:p7star} (P7* Spectral Auto-Drift) & Any $D$-dim ViT/MLP world model (2D/3D) & Requires (A1) non-martingale $\eta$ and (A2) action-excited $s$ \\
+  & Thm.~\ref{thm:p8} (P8 Barrier + Weighted MSE) & Any masked-token JEPA & Two-sided SADL on excess unbound dims can amplify static bg (Sec.~\ref{sec:stage1-theory}) \\
+  & $\texttt{drop}=0.0$ in BN+SIGReg; Dual-Mode/Zero-BN & Any ViT with BN+SIGReg or OOD eval & Removes silent dropout-noise shortcut; Zero-BN eliminates OOD stat drift \\
+  & 1-Pass Causal Token-Ablation ($d_{\mathrm{obj}}, d_{\mathrm{ego}}$) & Any patch ViT with ego/obj split & Assumes fixed camera / controllable ego + passive object separation \\
+  & Prop.~\ref{prop:p11} ($|\mathrm{FFT2}(\text{Sobel}, \text{Lap})|$) & Any $C_{2k}$-compatible crop (2D/3D) & Ideal shift invariance is approximated under window/pool/norm; $\pm\omega$ conjugate symmetry is inherently $\pi$-symmetric \\
+\midrule
+\multirow{2}{*}{\textbf{2D Planar}}
+  & \texttt{LocalPatchSalience24} + $\tau_{\mathrm{var}}, z_m$ & Top-down 2D single dominant object & Coarse object-scale prior (validated at fixed $z_m=0.43$ on $C_4$ cross) \\
+  & Thm.~\ref{thm:p9star} (P9* $T_\alpha$ Orbit-Tube) & In-plane $SO(2)$ rigid rotation & Disabled in 3D; static overlapping goal stencil disrupts 2-DOF \texttt{eq\_head} \\
+\midrule
+\textbf{3D Persp.}
+  & 1-Step Sobel Re-Centering + \texttt{HybridLoc16} & Single small 3D rigid object ($5^2$ px) & Requires coarse locator within crop aperture; drifts under extreme OOD \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Upfront Summary: Observed 3-Seed Results and Falsified/Open Limits.}
+All empirical benchmarks in Paper \#2 use $n=3$ seeds (minimum two-sided sign-flip $p$-value $2/2^3 = 0.25$); following Paper \#1's statistical standard, we report descriptive 3-seed means/SDs and per-seed outcomes \textbf{without formal statistical significance claims}. Furthermore, the baseline arms (\texttt{LeWM-Wide}, \texttt{CALI-SV}) are reduced-budget re-implementations trained without SCG's counterfactual augmentations or fixed edge/spectral cues (Section~\ref{sec:arch}). Up front, we summarize both positive observations and negative/open limits:
+\begin{itemize}
+  \item \textbf{2D Representation, Cross-Shape Transfer, and OOD Control (v7.5.2 $\to$ v8.0 $\to$ v8.1):} All \textbf{19/19 author-executed CPU invariant tests} pass (Section~\ref{sec:exp-cpu}). Moving from \texttt{SCG-v8-NoCF} to \textbf{v8.0} (jointly introducing Stage-1 Frozen-BN \texttt{Coarse-CF}, $2{+}22{+}40$ allocation, and $3\tanh(z/3)$ bounding) raises Official Push-T 64-D OOD $b\text{Rot}$ from $-0.936$ to $\mathbf{+0.500 \pm 0.062}$ (MLP $\mathbf{0.664}$, \texttt{Fov40} $\mathbf{0.558/0.665}$; note that this single OOD pattern was observed during development, Section~\ref{sec:exp}), lifts Official Distracting ID lin/MLP $R^2$ to $\mathbf{0.713/0.817}$ ($14.8^\circ$ MAE) and Monochrome ID/OOD lin $R^2$ to $\mathbf{0.967/0.945}$ ($5.2^\circ/7.6^\circ$ MAE, 2-DOF \texttt{eq\_head} $0.961/0.943$), and with a shared Dual-Branch LayerNorm AdaLN-DiT Flow Matching policy reaches live \texttt{PixPos} Unseen-OOD raw-max / final coverage of $\mathbf{0.526 / 0.308}$ ($\text{SR}_{75} = \mathbf{31.2\%}$ vs.\ LeWM-Wide $0.359 / 0.144$ [$8.3\%$] and CALI-SV $0.281 / 0.102$ [$0.0\%$]; $2/3$ seeds over \texttt{NoCF} $0.428 / 0.125$). Integrating \texttt{v8.1} geometry cues (\texttt{phi\_soft}, \texttt{phi\_lap}, 4-view factorial $\cL_{\mathrm{geom}}$) cuts recolor drift $d_{10}$ by $4.7\times$ ($0.975 \to 0.206$, reflecting explicit recolor training), lifts Official ID to $\mathbf{0.749}$ lin / $\mathbf{0.899}$ MLP ($13.6^\circ$ MAE; OOD drops to $0.396/0.621$), enables the compact \texttt{18D-h\_geom} Flow DiT to reach $\mathbf{0.736 / 0.569}$ (max/final) Seen, $\mathbf{0.595 / 0.425}$ Recolored ($\text{SR}_{75}=13/48$, $\text{SR}_{95}=0/48$, vs.\ $0.140 / 0.062$ for 64-D v8.0; at matched 64-D, v8.1 is $0.155 / 0.053$), and $\mathbf{0.652 / 0.516}$ Unseen-OOD, and recovers the \textbf{fixed-\texttt{zoom=0.43} $C_4$-symmetric cross} at $\mathbf{0.825/0.936}$ ID and $\mathbf{0.698/0.785}$ OOD ($3.13^\circ/5.45^\circ$ mod $90^\circ$ MAE; LeWM-Wide $0.035/0.019$ ID, $-0.266$ OOD), compared to v6.9's $0.017$.
+  \item \textbf{3D Perspective Manipulation on Custom-Collected \texttt{OGBench visual-cube-single-v0} (v8.2-3D):} With zero pretraining, zero 2D rotation $T_\alpha$, and zero UR5e physics formulas, the full \texttt{SCG-JEPA-3D} package improves over global-ViT orientation collapse on the $5\times 5\text{ px}$ 3D cube: under dynamic distracting backgrounds (3 seeds, 90 live episodes/arm/regime across all 5 official tasks), it observes $C_4$-invariant block yaw $R^2 = \mathbf{0.304 \pm 0.014}$ lin ($12.17^\circ$ MAE) / $\mathbf{0.495 \pm 0.031}$ MLP ($\mathbf{9.55^\circ}$ MLP MAE; all 3 comparator means $\le -0.023$, $21.4^\circ$--$21.8^\circ$ MAE), cuts distractor leakage $\eta$ by $21\times$--$24\times$ ($\mathbf{0.024}$ vs.\ $0.496$ LeWM-Wide, $0.576$ CALI-SV), and exceeds comparators in 3/3 index-matched seeds in live distracting 3D control ($\mathbf{50.0 \pm 5.8\%}$ SR $= 45/90$, $13.7\text{ cm}$ min dist vs.\ \texttt{SCG-3D-NoGeom} $35.6\%$, \texttt{CALI-SV} $35.6\%$, and \texttt{LeWM-Wide} $4.4\%$).
+  \item \textbf{Falsified \& Open Limits (Reported Explicitly):} (1) On Clean-only benchmarks without distractors, \texttt{CALI-SV} leads Push-T \texttt{PurePx} Flow DiT ($0.476 / 0.204$ max/final vs.\ $0.378 / 0.092$ v8.0) and Clean 3D manipulation ($62.2\%$ vs.\ $44.4\%$ \texttt{SCG-JEPA-3D}); (2) in 2D live Push-T, representation gains decouple partially from closed-loop control (\texttt{v8.0} leads raw-max coverage in only 1/6 cells and final coverage in 2/6 cells of Table~\ref{tab:v80-flow}); (3) on Official Push-T, the fixed green goal-T stencil disrupts the 2-DOF \texttt{eq\_head} ($-0.682$); (4) simultaneous OOD-background + red foreground recoloring (\texttt{v11}) hits a red-on-red identifiability limit ($0.251$ max / $0.065$ final cov, $13.8\text{ px}$ salience drift); and (5) on extreme 3D Unseen-OOD backgrounds, live 3D success collapses to $0.0\%$--$1.1\%$ across all arms (due to Stage-1B locator drift $13.11\text{ px}$ in SCG models and unmasked global-ViT background shift in \texttt{CALI-SV}/\texttt{LeWM-Wide}).
+\end{itemize}
+
+% =============================================================================
+\section{Related Work and Competitive Audit}
+\label{sec:related}
+% =============================================================================
+
+\paragraph{JEPA World Models, Collapse Geometry, and 3D Physical Probing.}
+Following \citet{lecun2022path}, I-JEPA \citep{assran2023ijepa} and V-JEPA / V-JEPA~2 \citep{bardes2024vjepa,assran2025vjepa2} established masked latent prediction at scale, while \citet{sobal2022slow} and \citet{littwin2024noisy} analyzed slow-feature and noise-filtering biases. Replacing stop-gradient/EMA heuristics, VICReg \citep{bardes2022vicreg} introduced variance-covariance regularization, LeJEPA \citep{balestriero2025lejepa} and \citet{balestriero2025gaussian} introduced Epps--Pulley isotropic Gaussian regularization (SIGReg), and LeWorldModel (LeWM) \citep{maes2026leworldmodel} trained stable end-to-end pixel-to-latent world models with forward prediction plus SIGReg. Recent critiques show that Gaussian/SIGReg objectives alone permit global non-identifiable counterexamples \citep{xu2026goodviews}, are not necessarily isotropic \citep{das2026notisotropic}, face content-geometry tradeoffs \citep{ren2026contentgeometry}, and suffer rank-collapse blind spots addressed by demand-supply covariance regularization in SADL \citep{sun2026sadl}. Crucially, physical probing in \citet{maes2026leworldmodel} on OGBench-Cube \citep{park2025ogbench} revealed that fine 3D block orientation remains a stubborn failure mode for compact pixel-to-latent JEPAs (reporting low block-yaw Pearson correlation $r$ relative to pretrained DINO-WM \citep{zhou2024dinowm}: contextually $r = 0.062$ vs.\ $r = 0.176$ under their probe protocol, distinct from our unclipped $R^2$ probes). Our Theorem~\ref{thm:p8} sharpens the collapse diagnosis, our \texttt{P7*}$\times$\texttt{P8} slice audit explains how excessive isotropic coarse dimensions amplify static OOD texture, and our 3D spectral branch resolves sub-pixel 3D cube yaw from scratch with zero pretraining.
+
+\paragraph{Distractor Expulsion, Action Grounding, and Counterfactual JEPAs.}
+Exogenous distractors remain a central failure mode for visual world models \citep{terver2025physical,terver2026ebjepa}. CF-JEPA \citep{byrd2026cfjepa} factorizes controllable and uncontrollable dynamics, Causal-JEPA \citep{nam2026causaljepa} applies object-level latent masking, JEPA-Bisim \citep{toso2026bisim} enforces bisimulation geometry, \citet{toso2026unstable} preserve unstable modes via inverse dynamics, CALI \citep{li2026cali} grounds representations via latent-delta inverse dynamics ($\Delta z$-ID), \citet{zhang2026velocity} highlight single-frame velocity blind spots, and Counterfactual World Models \citep{balestriero2026counterfactual} study interventional reasoning in JEPAs. Our Proposition~\ref{prop:ambient-masking} and Theorem~\ref{thm:p7star} prove that naive ambient or coordinate-wise autonomous-drift penalties vanish identically under equal-energy $O(D)$ mixing, motivating a strictly basis-invariant centered whitened spectral operator applicable to both 2D and 3D ViT world models.
+
+\paragraph{Orientation Identifiability, Flow-Matching Policies, and Planning Limits.}
+Recovering directed $SO(2)$ orientation without labels connects complex-moment normalization \citep{crespo2010complex} and spectral angular synchronization \citep{singer2011angular}. While graph-based relative-rotation synchronization requires connected inter-episode graphs (Appendix~\ref{app:orientation}, Proposition~\ref{prop:app-relrot}), Theorem~\ref{thm:p9star} synchronizes planar orientations across disconnected episodes via Haar-averaged orbit tubes, and Proposition~\ref{prop:p11} extends symmetry-order-agnostic orientation recovery to 3D perspective crops without image-plane rotation. For closed-loop control, recent work highlights the gap between one-step fidelity and planning \citep{cheung2026onestep}, prompting multi-hop planning \citep{oved2026shorthops}, search-free INTACT \citep{sun2026intact}, and Planning from Imitation \citep{ren2026planningimitation}. Because deterministic \texttt{SmoothL1} BC mode-averages multimodal pushing trajectories (limiting v7.5.2 Push-T coverage to $0.11$--$0.31$), v8.0--v8.2 pair every frozen encoder identically with a zero-\texttt{Conv1d} Dual-Branch AdaLN-DiT Conditional Flow Matching policy \citep{lipman2023flowmatching,peebles2023dit}, isolating representation quality cleanly in multimodal 2D and 3D manipulation. We also include our unmodified RX~9070 clutter audit of the unofficial INTACT+SADL reproduction \texttt{vanwayplus/open\_solved\_jepa} \citep{vanwayplus2026opensolvedjepa} in Section~\ref{sec:exp-comp}.
+
+% =============================================================================
+\section{Unified Theoretical Framework}
+\label{sec:theory}
+% =============================================================================
+
+Consider a partially observed Markov decision process with RGB observations $x_t = \mathcal{R}(s_t, \eta_t) \in [0, 1]^{3 \times H \times W}$ rendered from:
+(i) a \textbf{controllable physical state} $s_t = (s_t^{\mathrm{ego}}, s_t^{\mathrm{obj}}) \in \mathcal{S}_{\mathrm{ego}} \times \mathcal{S}_{\mathrm{obj}}$, where an ego-actuator $s_t^{\mathrm{ego}}$ responds directly to continuous actions $a_t \in \mathcal{A}$ and interacts sparsely via contact with a passive manipulable object $s_t^{\mathrm{obj}} = (b_t, \theta_t)$ (2D $(x,y,\theta)$ or 3D $(x,y,z,\psi)$); and
+(ii) an \textbf{exogenous distractor state} $\eta_t \in \mathcal{E}$ evolving autonomously independently of actions, $p(\eta_{t+1} \mid \eta_{\le t}, s_{\le t}, a_{\le t}) = p(\eta_{t+1} \mid \eta_{\le t})$.
+An encoder $\phi: [0,1]^{3 \times H \times W} \to \R^{64}$ outputs a compact $64$-D latent $z_t = \phi(x_t)$ across all architectures and baselines.
+
+% -----------------------------------------------------------------------------
+\subsection{Pillar I: Basis-Invariant Spectral Excess-Autonomy (Theorem P7*)}
+\label{sec:p7star}
+% -----------------------------------------------------------------------------
+
+Comparing three $k$-step latent transition errors---stay displacement $\Delta z = z_{t+k} - z_t$, action-blind residual $e_Q = Q_\zeta(z_{t-1}, z_t) - z_{t+k}$, and action-conditioned residual $e_P = P_\psi(z_{t-1}, z_t, a_{t:t+k-1}) - z_{t+k}$---legacy ambient + coordinate-wise penalties weight samples by
+\[
+  g_s = \ReLU\!\left(\frac{\ReLU(d_{\mathrm{stay}}^2 - d_{\mathrm{null}}^2) - \beta\ReLU(d_{\mathrm{null}}^2 - d_{\mathrm{act}}^2)}{d_{\mathrm{stay}}^2 + \varepsilon}\right), \quad
+  \alpha_j = \ReLU\!\left(\frac{\ReLU(S_j - N_j) - \beta\ReLU(N_j - A_j)}{S_j + \varepsilon}\right),
+\]
+where $S_j = \E[\Delta z_j^2]$, $N_j = \E[e_{Q,j}^2]$, $A_j = \E[e_{P,j}^2]$.
+
+\begin{proposition}[Failure of Ambient + Coordinate-Wise P7 under Equal-Energy Mixing]
+\label{prop:ambient-masking}
+Let $z_t = U[s_t;\, \epsilon \eta_t] \in \R^D$ under three conditions: (i) equal-energy orthogonal mixing $\abs{U_{ij}} = D^{-1/2}$ (e.g., normalized Hadamard), (ii) block-isotropic zero-mean controllable increments $s_{t+1} = s_t + a_t$ ($\E[a_t \mid z_{\le t}] = 0$, $\Cov(a_t) = \frac{V_{\mathrm{act}}}{d_s} I_{d_s}$), and (iii) an independent isotropic rotating distractor $\eta_{t+1} = R_\omega \eta_t$ ($\omega \notin 2\pi\mathbb{Z}$, $\norm{\eta_t}_2 = 1$, $\Cov(\Delta(\epsilon\eta_t)) = \frac{V_{\mathrm{auto}}}{2} I_2$ with $V_{\mathrm{auto}} = 4\epsilon^2 \sin^2(\omega/2) > 0$). For Bayes-optimal predictors $Q^*(z_{t-1}, z_t) = U[s_t;\, \epsilon R_\omega\eta_t]$ and $P^*(z_{t-1}, z_t, a_t) = U[s_t + a_t;\, \epsilon R_\omega\eta_t]$:
+\begin{enumerate}
+  \item \emph{(Sample-wise masking):} On every realization with $V_{\mathrm{auto}} \le \beta\norm{a_t}_2^2$, $g_s = 0$ identically.
+  \item \emph{(Coordinate-wise masking):} Under Hadamard $U$, $S_j - N_j = V_{\mathrm{auto}}/D$ and $N_j - A_j = V_{\mathrm{act}}/D$ for all $j$; whenever $V_{\mathrm{auto}} \le \beta V_{\mathrm{act}}$, $\alpha_j = 0$ for every $j$.
+  \item Hence whenever $\norm{a_t}_2^2 \ge V_{\mathrm{auto}}/\beta$ almost surely (so $g_s = 0$ a.s.) and $V_{\mathrm{auto}} \le \beta V_{\mathrm{act}}$, legacy $\cL_{\mathrm{P7}} \equiv 0$ identically (zero gradient); even without the a.s.\ lower bound on $\norm{a_t}_2$, the coordinate term $\alpha_j$ vanishes identically while a linear probe recovers $\eta_t$ with $R^2(\eta) = 1.0$, and the coordinate term violates $O(D)$-invariance.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Direct substitution gives $\Delta z = U[a_t;\, \epsilon(R_\omega - I)\eta_t]$, $Q^* - z_{t+1} = U[-a_t;\, 0]$, and $P^* - z_{t+1} = 0$. Orthogonality of $U$ gives $d_{\mathrm{stay}}^2 - d_{\mathrm{null}}^2 = V_{\mathrm{auto}}$ and $d_{\mathrm{null}}^2 - d_{\mathrm{act}}^2 = \norm{a_t}_2^2$, forcing $g_s = 0$ when $V_{\mathrm{auto}} \le \beta\norm{a_t}_2^2$. Coordinate expectations under $\abs{U_{ij}}^2 = 1/D$ give $S_j - N_j = V_{\mathrm{auto}}/D \le \beta(N_j - A_j)$, forcing $\alpha_j = 0$.
+\end{proof}
+
+Let $\cF_t = \sigma(z_{t-1}, z_t)$, $\cF_t^a = \sigma(z_{t-1}, z_t, a_{t:t+k-1})$, and work strictly with \textbf{centered covariances} $\Sigma_{\mathrm{stay}} = \Cov(\Delta z)$, $\Sigma_{\mathrm{null}} = \Cov(z_{t+k} - Q^*)$, and $\Sigma_{\mathrm{act}} = \Cov(z_{t+k} - P^*)$.
+
+\begin{assumption}[Structural Scope for Theorem P7*]
+\label{assump:p7}
+\leavevmode
+\begin{itemize}
+  \item[\textbf{(A1)}] \emph{Non-Constant, Non-Martingale Exogenous Variance:} $\eta_{t+k} \perp a_{t:t+k-1} \mid \cF_t$ (hence $P^*_\eta = Q^*_\eta$), and $\gamma_\eta := 1 - \frac{\tr\Cov(\eta_{t+k} - Q^*_\eta)}{\tr\Cov(\eta_{t+k} - \eta_t)} > 0$. \emph{(Zero-drift martingale noise, constant mean shifts, and static background clutter have zero centered excess autonomy and are handled by salience counterfactuals and geometry cues.)}
+  \item[\textbf{(A2)}] \emph{Action-Excited Controllable Subspace \& Block Orthogonality:} Controllable residuals have zero centered cross-covariance with exogenous residuals, and $(\Sigma_{\mathrm{stay},s} - \Sigma_{\mathrm{null},s})_+ \preceq \beta (\Sigma_{\mathrm{null},s} - \Sigma_{\mathrm{act},s})_+$ in Loewner order, where $(A)_+ = \sum_m \ReLU(\lambda_m) u_m u_m^\top$.
+\end{itemize}
+\end{assumption}
+
+\begin{definition}[Centered Whitened Spectral Excess-Autonomy Operator]
+\label{def:p7star}
+Given $N$ transitions $\Delta z_i = z_{t+k}^{(i)} - z_t^{(i)}$ and detached residuals $e_{Q,i} = \sg(Q_\zeta^{(i)} - z_{t+k}^{(i)})$, $e_{P,i} = \sg(P_\psi^{(i)} - z_{t+k}^{(i)})$, center each across the batch ($\overline{\Delta z}_i$, $\bar{e}_{Q,i}$, $\bar{e}_{P,i}$) and form detached symmetric $D\times D$ empirical covariances in \texttt{float64}:
+\begin{equation}
+  \Sigma_{\mathrm{stay}} = \frac{1}{N}\sum_{i=1}^N \sg(\overline{\Delta z}_i)\sg(\overline{\Delta z}_i)^\top,\quad
+  \Sigma_{\mathrm{null}} = \frac{1}{N}\sum_{i=1}^N \bar{e}_{Q,i}\bar{e}_{Q,i}^\top,\quad
+  \Sigma_{\mathrm{act}}  = \frac{1}{N}\sum_{i=1}^N \bar{e}_{P,i}\bar{e}_{P,i}^\top.
+\end{equation}
+Set $M_{\mathrm{auto}} = (\Sigma_{\mathrm{stay}} - \Sigma_{\mathrm{null}})_+$, $M_{\mathrm{act}} = (\Sigma_{\mathrm{null}} - \Sigma_{\mathrm{act}})_+$, $G = M_{\mathrm{auto}} - \beta M_{\mathrm{act}}$, and $\Sigma_{\mathrm{stay},\varepsilon} := \Sigma_{\mathrm{stay}} + \varepsilon I_D$ ($\varepsilon = 10^{-4}$). Form the whitened operator and \textbf{Theorem P7* loss}:
+\begin{equation}
+  \widetilde{G} := \Sigma_{\mathrm{stay},\varepsilon}^{-1/2}\, G\, \Sigma_{\mathrm{stay},\varepsilon}^{-1/2},
+  \qquad
+  W_{\mathrm{auto}} := \clip_{[0,1]}(\widetilde{G}),
+  \qquad
+  \cL_{\mathrm{P7}^*}(\phi) := \tr\!\big(W_{\mathrm{auto}}\,\widehat{\Cov}(\Delta z)\big).
+  \label{eq:p7star}
+\end{equation}
+\end{definition}
+
+\begin{theorem}[Theorem P7*: Strict Basis-Invariant Autonomous-Drift Expulsion]
+\label{thm:p7star}
+Under population covariances with Bayes-optimal $(P^*, Q^*)$ and Assumptions~\ref{assump:p7} (A1)--(A2):
+\begin{enumerate}
+  \item \emph{(Exact $O(D)$ \& Degenerate-Eigenspace Invariance):} For every $U \in O(D)$ and regardless of eigenvalue multiplicity in $G$, $\Sigma_{\mathrm{stay}}$, or $\widetilde{G}$, $z_t \mapsto U z_t$ uniquely maps $W_{\mathrm{auto}} \mapsto U W_{\mathrm{auto}} U^\top$ and leaves $\cL_{\mathrm{P7}^*}$ identically invariant (with $0 \preceq W_{\mathrm{auto}} \preceq I_D$ on every finite batch).
+  \item \emph{(Zero Collateral Penalty on Controllable Sub-Block under A2):} On any static state, constant shift, or controllable block $\cV_{\mathrm{ctrl}}$ satisfying Assumption~\ref{assump:p7} (A2), $W_{\mathrm{auto}}|_{\cV_{\mathrm{ctrl}}} = 0$ and $\nabla_{\cV_{\mathrm{ctrl}}}\cL_{\mathrm{P7}^*} = 0$ identically (note this guarantee relies strictly on (A2)'s Loewner inequality; unactuated passive coasting without action excitation violates (A2)).
+  \item \emph{(Strict Positivity on Mixed Distractors):} For $z_t = U[s_t;\, \epsilon\eta_t]$ with any $U \in O(D)$ and any $\epsilon > 0$ satisfying (A1)--(A2), $W_{\mathrm{auto}} = U\blkdiag(0, W_{\mathrm{auto},\eta})U^\top$ with $W_{\mathrm{auto},\eta} \succeq 0$ nonzero, giving $\cL_{\mathrm{P7}^*} > 0$ with gradient strictly supported on $U(\{0\}\times\R^{d_\eta})$ (note that with finite ridge $\varepsilon = 10^{-4}$, the loss magnitude scales as $O(\epsilon^4/\varepsilon)$ and vanishes smoothly as $\epsilon \to 0$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) Under $\tilde{z}_t = U z_t$, every centered covariance transforms by $\tilde{\Sigma}_\bullet = U\Sigma_\bullet U^\top$. Symmetric matrix functions $(\cdot)_+$, $(\cdot + \varepsilon I)^{-1/2}$, and $\clip_{[0,1]}(\cdot)$ are independent of eigenbasis choices in degenerate eigenspaces and commute with orthogonal similarity, proving uniqueness and invariance.
+(2) By (A2) block orthogonality and $P^*_\eta = Q^*_\eta$, $\Sigma_{\mathrm{stay},\varepsilon}^{-1/2}$ and $G$ are simultaneously $U$-block-diagonal; on $\cV_{\mathrm{ctrl}}$, $M_{\mathrm{auto},s} - \beta M_{\mathrm{act},s} \preceq 0$ maps to $0$ under congruence and $\clip_{[0,1]}$.
+(3) By (A1), $M_{\mathrm{auto},\eta}$ has a strictly positive eigenvalue; Sylvester's law of inertia preserves positivity under $\Sigma_{\mathrm{stay},\varepsilon}^{-1/2}$ congruence, giving $\clip_{[0,1]}(\tilde{\lambda}_1) > 0$.
+\end{proof}
+
+% -----------------------------------------------------------------------------
+\subsection{Stage-1 Local Salience, the \texttt{P7*}$\times$\texttt{P8} DOF Mismatch, and Coarse-CF}
+\label{sec:stage1-theory}
+% -----------------------------------------------------------------------------
+
+\paragraph{Local 3-Hop Translation-Equivariant Salience \& In-Crop Logit Normalization.}
+In 2D manipulation, \texttt{LocalPatchSalience24} replaces global self-attention salience with a strictly local 3-hop $3\times 3$ \texttt{F.unfold} MLP on $4\times 4$ patches ($24\times 24$ grid, $28\times 28\text{ px}$ receptive field, zero positional encoding, implemented via pure rocBLAS without \texttt{Conv2d} kernels though mathematically equivalent to a local $3\times 3$ convolution), receiving Theorem~P7* via causal pooling $w_{12}\cdot\sg(\mathrm{sp}_{12}) \to z^{\mathrm{sal}} \in \R^{16}$ (with auxiliary predictors trained strictly on $\sg(z^{\mathrm{sal}})$ and $0.20\,\cL_{\mathrm{SADL}}$ on detached \texttt{sal\_feat}). To prevent distant OOD spikes from blacking out the foveal mask, we warp \emph{raw unnormalized logits} $\ell_{24}$ jointly with RGB and normalize strictly \emph{inside} the circular aperture $\mathrm{circ}$:
+\begin{equation}
+  w_{\mathrm{loc}} = \exp\!\Big(\clip\big(\ell_{\mathrm{crop}} - \max_{\mathrm{circ} > 0} \ell_{\mathrm{crop}},\; -20,\; 0\big)\Big),
+  \qquad
+  m_c = \left(\frac{\ReLU(w_{\mathrm{loc}} - 0.10)}{0.90}\right)^{1.15} \odot \mathrm{circ},
+  \label{eq:local-logit-norm}
+\end{equation}
+which achieves exact \texttt{0.0} invariance to a $+1000$ distant OOD spike (CPU Test~5). The compactness cap $\tau_{\mathrm{var}} = 0.085$ satisfies $\max(\sigma_{\mathrm{off}}^2, \sigma_{\mathrm{mono}}^2) = \max(0.0295, 0.0755) < \tau_{\mathrm{var}} \ll \tfrac{2}{3}$ (exact area-centroid offsets $+7.634\text{ px}$ Official, $-3.214\text{ px}$ Monochrome; Appendix~\ref{app:orientation}).
+
+\paragraph{Two Universal Instabilities Uncovered Empirically.}
+\begin{enumerate}
+  \item \emph{\texttt{BatchNorm1d + SIGReg} Dropout-Noise Shortcut:} On clean uniform-background frames ($\approx 91\%$ white pixels in Official Push-T Clean), any nonzero trunk dropout ($\texttt{drop} > 0$) lets \texttt{BatchNorm1d} amplify i.i.d.\ dropout noise to $\mathcal{N}(0, I)$, satisfying SIGReg while collapsing deterministic evaluation standard deviations to $\sim 0.01$--$0.02$. Setting $\texttt{drop} = 0.0$ uniformly across all ViT trunks (ours and all baselines) eliminates this shortcut.
+  \item \emph{\texttt{P7*}$\times$\texttt{P8} Unbound Coarse-DOF Mismatch (Diagnosing v7.5.2's $-0.936$ OOD Shift):} In v7.5.2, Stage-1 \texttt{CoarseViT96} outputs $z_c \in \R^{32}$ where $\Delta z$-ID binds only $z_c^{:12}$, P7* expels only \emph{moving} distractors (Assumption~\ref{assump:p7} A1), yet two-sided SADL isotropy ($w_{\mathrm{iso}} = 0.20$) pushes all $32$ dimensions toward $\widehat{C}_{z_c} \approx I_{32}$. Although nonlinear functions of controllable states (e.g., orthogonal Fourier harmonics of a single angle) could theoretically satisfy $\Cov = I$ without encoding background, in practice on a $\sim 7$--$8$ DOF planar scene the $20$ unbound dimensions $z_c^{12:32}$ empirically absorb static training-background texture to meet unit variance, producing the highest per-dimension OOD shift ($0.757$ vs.\ $0.486$ on \texttt{34D\_mu\_fov}; Section~\ref{sec:exp-v81}).
+\end{enumerate}
+
+\paragraph{v8.0 Resolution: Stage-1 Frozen-BN \texttt{Coarse-CF} \& Bounded 64-D Allocation.}
+SCG-JEPA v8.0 resolves the coarse OOD bottleneck cleanly: (i) dilate the detached self-supervised salience map $w_{24}$ to protect foreground cores and blend generic multi-scale RGB noise ($6^2+16^2+48^2$ bilinear, $\alpha \sim \mathcal{U}(0, 0.28)$, zero test-OOD knowledge) strictly onto the low-salience complement plus mild $\pm 12\%$ gain/bias jitter; (ii) evaluate the counterfactual view $x_{\mathrm{cf}}$ through \texttt{forward\_coarse\_frozen\_bn} using strictly detached \texttt{BatchNorm1d} running statistics (\texttt{training=False}, exact \texttt{0.0} batch coupling and zero running-stat mutation, CPU Test~14), aligning $z_c(x_{\mathrm{cf}}) \approx \sg(z_c(x))$ and $v_{\mathrm{hell}}(x_{\mathrm{cf}}) \approx \sg(v_{\mathrm{hell}}(x))$; and (iii) compactly reallocate the $64$-D latent with a smooth bounded OOD guard (unit-Jacobian at the origin):
+\begin{equation}
+  z_t^{\mathrm{v8}} = \big[\mu_t \in \R^2,\;\; 3\tanh(z_t^{\mathrm{coarse}}/3) \in \R^{22},\;\; 3\tanh(z_t^{\mathrm{fov}}/3) \in \R^{40}\big] \in \R^{64}.
+  \label{eq:v80-alloc}
+\end{equation}
+
+% -----------------------------------------------------------------------------
+\subsection{Pillar IIa: Tight-Frame Rank Barrier and Weighted-MSE CF-MJEPA (Theorem P8)}
+\label{sec:p8}
+% -----------------------------------------------------------------------------
+
+Define two-sided batch-wise SADL/VICReg covariance isotropy \citep{bardes2022vicreg,sun2026sadl} on $Z \in \R^{N \times D}$:
+\begin{equation}
+  \cL_{\mathrm{SADL}}(Z) = 0.25\,\norm{\hat{\mu}_Z}_2^2 / D + \frac{1}{D}\sum_{j=1}^D \big((\widehat{C}_Z)_{jj} - 1\big)^2 + \frac{0.45}{D}\sum_{i \neq j} (\widehat{C}_Z)_{ij}^2.
+  \label{eq:sadl}
+\end{equation}
+
+\begin{theorem}[Theorem P8: Tight-Frame Covariance Barrier and Conditional Weighted-Risk Gap]
+\label{thm:p8}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Exact SADL vs.\ SIGReg Rank Barrier):} Let $W \in \R^{D \times r}$ ($1 \le r < D$) have unit rows ($\norm{w_i}_2 = 1$) and $W^\top W = \frac{D}{r} I_r$. For $z = W u$ with $u \sim \mathcal{N}(0, I_r)$, each coordinate marginal is $\mathcal{N}(0, 1)$ (zero \texttt{BatchNorm1d} violation), while $C_Z = W W^\top$ satisfies
+  \begin{equation}
+    \frac{1}{D}\norm{C_Z - \diag(C_Z)}_F^2 = \frac{1}{D}\norm{WW^\top - I_D}_F^2 = \frac{D}{r} - 1.
+    \label{eq:p8-barrier}
+  \end{equation}
+  For $a \sim \mathrm{Unif}(S^{D-1})$ and $V = a^\top C_Z a$, $\E[V] = 1$, $\Var(V) = \frac{2(D/r - 1)}{D+2} < \frac{2}{r}$, and at any frequency $t \neq 0$,
+  \[
+    \E_a\!\left[\big(e^{-t^2 V / 2} - e^{-t^2 / 2}\big)^2\right] \le \frac{t^4}{4}\Var(V) < \frac{t^4}{2r}.
+  \]
+  (Note that $D/r - 1$ is a dimension-normalized Frobenius covariance penalty while $t^4/(2r)$ upper-bounds a single-frequency characteristic-function mismatch and becomes vacuous at large $t$; the two quantities have different units and serve as scaling evidence rather than a same-unit ratio.)
+  \item \emph{(Exact Conditional Weighted-MSE Risk Gap):} Fix one masked token and a joint law for its normalized teacher target $T \in \R^d$, final nonnegative foreground weight $w$, and branch-blind predictor input $X$, with $B \in \{0, 1\}$ indexing two half-turn-related branches. Under finite weighted second moments and finite mean weight, define $a_b(X) = \E[w\,\mathbf{1}_{\{B=b\}} \mid X]$ and $m_b(X) = \E[w T\,\mathbf{1}_{\{B=b\}} \mid X]/a_b(X)$ when $a_b(X) > 0$. For weighted risk $\E[w\norm{T - f}^2]/d$, the minimum over predictors of $X$ exceeds the minimum over predictors of $(X, B)$ by \emph{exactly}
+  \begin{equation}
+    \frac{1}{d}\,\E\!\left[\frac{a_0 a_1}{a_0 + a_1}\norm{m_0 - m_1}_2^2\right],
+    \label{eq:p8-weighted-gap}
+  \end{equation}
+  which is strictly positive iff both masses are positive and the \emph{weight-normalized conditional means} $m_0(X) \neq m_1(X)$ differ on a common event of positive probability.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~1: $\norm{w_i}_2=1 \implies \diag(C_Z)=I_D$; the nonzero eigenvalues of $WW^\top$ are $r$ copies of $D/r$, giving $\tr(C_Z)=D$, $\tr(C_Z^2)=D^2/r$, and \eqref{eq:p8-barrier}. Spherical fourth moments give $\Var(V) = \frac{2(D/r-1)}{D+2}$, and $|\frac{d}{dv} e^{-t^2 v/2}| \le t^2/2$ on $v \ge 0$ gives the non-asymptotic bound. Part~2: Conditioning on $X$ and completing the square around $m_b(X)$ splits any common prediction $v=f(X)$ into branch-aware Bayes risk plus $d^{-1}\sum_b a_b\norm{v-m_b}_2^2$, minimized at $v^*=(a_0 m_0 + a_1 m_1)/(a_0+a_1)$ with exact excess risk \eqref{eq:p8-weighted-gap}.
+\end{proof}
+
+\begin{remark}[Weight-Mean Counterexample, Pure MSE, and Dual-Mode BN]
+Strict positivity $w>0$ alone does not allow substituting unweighted means for $m_b$: at fixed $X$ with equiprobable branches and $T \in \{\pm 1\}$ having probabilities $(3/4,1/4)$ on $B=0$ and $(1/4,3/4)$ on $B=1$, assigning $w=1/4$ to the frequent value and $w=3/4$ to the rarer value yields unweighted means $\pm 1/2$ yet $m_0 = m_1 = 0$ (zero weighted gap). Pure weighted MSE avoids the shared-median ambiguity of Huber/\texttt{SmoothL1}. In Stage~2, \texttt{fov.head} uses a \textbf{Dual-Mode \texttt{BatchNorm1d} head}: clean sequence passes update BN stats (\texttt{use\_running\_stats=False}), masked CF-MJEPA skips the head (\texttt{return\_z=False}), and all counterfactual/rotation/eval passes use strictly frozen BN stats (\texttt{use\_running\_stats=True}).
+\end{remark}
+
+% -----------------------------------------------------------------------------
+\subsection{Pillar IIb: Lipschitz Orbit-Tube Synchronization (Theorem P9* and Lemma 1)}
+\label{sec:p9star}
+% -----------------------------------------------------------------------------
+
+For 2D planar scenes, Stage~2 closes bilinear hiding (Proposition~\ref{prop:app-orbit}) and disconnected episode phases (Proposition~\ref{prop:app-relrot}) via five invariants: (1) frozen-BN per-sample determinism (\texttt{use\_running\_stats=True}, \texttt{drop=0.0}); (2) bias-free linear readout $g(c) = W_{\mathrm{eq}} f_\theta(c) \in \R^2$; (3) single fused centroid-pivot warp $\mathrm{zoom}\cdot R(-\alpha)$ at un-jittered $\mu_t$; (4) mask-complement periphery counterfactuals $(\tilde{I}_b, \tilde{m}_b)$ reducing periphery Lipschitz sensitivity $L_{g,\perp}$; and (5) strict zero-coupling heuristic stationary cross-lag equivariance on $\cI = \{b : w_{\mathrm{still},b} > 0\}$ with constant batch denominator $B$, zero-RMS guard $\mathrm{rms}_{\mathrm{same}} = \max(10^{-4}, \text{RMS}(g_{\mathrm{rs}}))$, radial variance anchor $\cL_{\mathrm{rad}}$, and ego-HSIC \citep{gretton2005hsic}:
+\begin{align}
+  \cL_{\mathrm{P9}^*} &= 1.5\,\cL_{\mathrm{eq}}^{\mathrm{same}} + 2.0\,\frac{1}{B}\sum_{b \in \cI} w_{\mathrm{still},b}\norm{g_n(T_{\alpha_2}(\tilde{c}_{b,t+\tau})) - R_{\alpha_2} g_n(c_{b,t})}_2^2 \nonumber \\
+  &\quad + 0.30\,\cL_{\mathrm{rad}} + 0.80\,\HSIC\big(\sg(z_t^{\mathrm{ego}}), g_n(c_t)\big).
+  \label{eq:p9star-loss}
+\end{align}
+
+\begin{theorem}[Theorem P9*: Expectation-Level (No Pointwise-Supremum) Lipschitz Orbit-Tube Synchronization]
+\label{thm:p9star}
+Let $\cC = L^2(B_1(0); \R^{C_{\mathrm{in}}})$ be the circularly windowed crop space with unitary in-plane rotation $T_\alpha$, and let $\alpha \sim \mathcal{U}(-\pi, \pi)$ be independent of $c_i \sim \cD$. Suppose $g: \cC \to \R^2 \cong \C$ is $L_{g,\perp}$-Lipschitz on the \emph{union of rotated orbits} $\{T_\alpha(c_i),\, T_\alpha(T_{\theta_i}(c^*)) : c_i \in \operatorname{supp}(\cD),\, \alpha \in [-\pi,\pi)\}$ (so Lipschitzness controls pairs $(T_\alpha(c_i), T_\alpha(T_{\theta_i}(c^*)))$ across all $\alpha$). Suppose crops $c_i \sim \cD$ with true angles $\theta_i$ satisfy $\norm{c_i - T_{\theta_i}(c^*)}_2 \le \delta_i$, $\delta_{\mathrm{rms}} := (\E[\delta_i^2])^{1/2}$, and $\E_{i,\alpha}\norm{g(T_\alpha(c_i)) - R_\alpha g(c_i)}_2^2 \le \varepsilon_{\mathrm{eq}}$. Then across disconnected episodes and unseen backgrounds:
+\begin{enumerate}
+  \item If $\E_i\norm{g(c_i)}_2^2 = 1$, $\min_{\beta}\E_i\norm{g(c_i) - e^{i(\theta_i + \beta)}}_2^2 \le 2\big(\sqrt{\varepsilon_{\mathrm{eq}}} + L_{g,\perp}\,\delta_{\mathrm{rms}}\big)^2$.
+  \item If $\E_{i,\alpha}\norm{g(T_\alpha(c_i))}_2^2 = 1$, unconditionally $\min_{\beta}\E_i\norm{g(c_i) - e^{i(\theta_i + \beta)}}_2^2 \le \big(3\sqrt{\varepsilon_{\mathrm{eq}}} + 2\,L_{g,\perp}\,\delta_{\mathrm{rms}}\big)^2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Define $u_* := \E_{\psi\sim\mathcal{U}(-\pi,\pi)}[R_{-\psi}g(T_\psi(c^*))]$. Independence and Haar invariance give $R_{\theta_i} u_* = \E_\alpha[R_{-\alpha}g(T_\alpha(T_{\theta_i}(c^*)))]$. Splitting $g(c_i)-R_{\theta_i}u_*$ into equivariance and cross-orbit Lipschitz terms (valid because $g$ is $L_{g,\perp}$-Lipschitz on the rotated-orbit union) and applying Jensen and Minkowski gives $(\E\norm{g(c_i) - R_{\theta_i}u_*}_2^2)^{1/2} \le \sqrt{\varepsilon_{\mathrm{eq}}} + L_{g,\perp}\delta_{\mathrm{rms}} =: \eta_0$. Part~1 follows via $m = \E[R_{-\theta_i}g(c_i)]$ and $2(1-\abs{m}) \le 2(1-\abs{m}^2) \le 2\eta_0^2$. Part~2 follows via $s = (\E\norm{g(c_i)}_2^2)^{1/2}$, $\abs{s-1} \le \sqrt{\varepsilon_{\mathrm{eq}}}$, $\abs{\norm{u_*}_2 - 1} \le \eta_0 + \sqrt{\varepsilon_{\mathrm{eq}}}$, and Minkowski.
+\end{proof}
+
+\begin{remark}[Implementation Gap for P9* Training]
+In \texttt{scg\_v81\_geom\_core.py}, P9* samples rotations away from tiny/extreme degenerate angles, mixes counterfactual/recolored views (including $0.50\,\cL_{\mathrm{eq,fact}}$), and uses fixed running stats inside the P9* branch (isolating loss from rejected lag frames, while sequence-pass BN running stats still reflect all frames in the sequence batch). Thus training objectives approximate rather than identically match the idealized Haar residual $\varepsilon_{\mathrm{eq}}$; similarly, computing $\mathrm{rms}_{\mathrm{same}}$ via clamping the mean square before taking square roots avoids zero-vector gradient instability.
+\end{remark}
+
+\begin{lemma}[Anti-Pinching Lower Bound via $\cL_{\mathrm{rad}}$]
+\label{lem:anti-pinching}
+If $\E_i[(\norm{g(c_i)}_2^2 - 1)^2] \le \varepsilon_{\mathrm{rad}}$, then for every event $E$ with $p_E = \Prob(E) > 0$, $\E[\norm{g(c_i)}_2^2 \mid E] \ge 1 - \sqrt{\varepsilon_{\mathrm{rad}}/p_E}$, which is strictly positive whenever $\varepsilon_{\mathrm{rad}} < p_E$.
+\end{lemma}
+\begin{proof}
+Cauchy--Schwarz gives $p_E(1 - \E[\norm{g}_2^2 \mid E]) = \E[(1-\norm{g}_2^2)\mathbf{1}_E] \le \sqrt{\varepsilon_{\mathrm{rad}}\,p_E}$.
+\end{proof}
+
+% -----------------------------------------------------------------------------
+\subsection{Pillar IIc (v8.1): Appearance-Independent Foveal Geometry \& 4-View Factorial Objective}
+\label{sec:v81-theory}
+% -----------------------------------------------------------------------------
+
+Even when a world model ignores moving distractors, a single-color object can still be encoded via chromatic shortcuts (e.g., $R - B < 0$ on gray-blue T-blocks) that break immediately when the object is recolored or when foreground color and background shift simultaneously ($J = h_{11} - h_{10} - h_{01} + h_{00}$). SCG-JEPA v8.1 adds two deterministic, color-free, differentiable geometry cues to the foveal crop ($g_6 = [\text{RGB}_{\mathrm{masked}}(3), m_c(1), \phi_{\mathrm{soft}}(1), \phi_{\mathrm{lap}}(1)]$), a Stage-1 chromatic salience counterfactual, and a Stage-2 4-view factorial geometric objective.
+
+\begin{proposition}[Soft Border-Whitening Perturbation Bound \& Exact Nullspace Recolor Cancellation]
+\label{prop:v81-soft}
+Let an unmasked $H\times W$ RGB crop follow the additive foreground/background model $x_p = \alpha_p c_{\mathrm{fg}} + (1 - \alpha_p) b_p \in \R^3$ ($\alpha_p \in [0, 1]$, $\norm{\alpha}_2 > 0$). Compute the mean $b_0$ and covariance $C_{\mathrm{rim}}$ over border pixels ($2\text{-px}$ rim), form $W_\tau := \tau (C_{\mathrm{rim}} + \tau^2 I_3)^{-1/2}$ ($\tau = 2/255$, computed in \texttt{float64}), set $d_p = \norm{W_\tau (x_p - b_0)}_2$, and assuming $\norm{d}_2 > 0$ normalize $\phi_{\mathrm{soft}} = d / \norm{d}_2$ (in \texttt{scg\_v81\_geom\_core.py}, $d$ is multiplied by circular aperture $\mathrm{circ}$ prior to normalization). Write $c_\tau := \norm{W_\tau(c_{\mathrm{fg}} - b_0)}_2 > 0$ and residual matrix $R_\tau := [W_\tau(1-\alpha_p)(b_p - b_0)]_{p}$. Then:
+\begin{enumerate}
+  \item \emph{(Finite-$\tau$ Stability Bound):} $\norm{\phi_{\mathrm{soft}} - \alpha / \norm{\alpha}_2}_2 \le \frac{2\norm{R_\tau}_F}{c_\tau \norm{\alpha}_2}$.
+  \item \emph{(Exact Nullspace Cancellation):} Whenever the background lies in a 1D or 2D affine subspace $b_0 + \mathcal{U}$ captured by $C_{\mathrm{rim}}$ and the recolored foreground maintains nonzero out-of-subspace contrast ($c_{\mathrm{fg}} - b_0 \notin \mathcal{U}$), taking $\tau \to 0^+$ yields $\norm{R_\tau}_F \to 0$ while $c_\tau \to \norm{\Pi_{\mathcal{U}^\perp}(c_{\mathrm{fg}} - b_0)}_2 > 0$, so $\phi_{\mathrm{soft}} \to \alpha / \norm{\alpha}_2$ \emph{identically invariant to both arbitrary out-of-subspace foreground RGB recoloring and 1D/2D border-span background textures}.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Because $x_p - b_0 = \alpha_p (c_{\mathrm{fg}} - b_0) + (1-\alpha_p)(b_p - b_0)$, applying $W_\tau$ and the reverse triangle inequality gives $\abs{d_p - c_\tau \alpha_p} \le \norm{W_\tau(1-\alpha_p)(b_p - b_0)}_2$, hence $\norm{d - c_\tau \alpha}_2 \le \norm{R_\tau}_F$. For any nonzero vectors $u, v$, $\norm{u/\norm{u}_2 - v/\norm{v}_2}_2 \le 2\norm{u - v}_2 / \norm{v}_2$; substituting $u=d$, $v=c_\tau\alpha$ proves Part~1. Part~2 follows since eigenvalues of $W_\tau$ vanish as $\tau / \sqrt{\lambda_k + \tau^2} \to 0$ on $\mathcal{U} = \operatorname{range}(C_{\mathrm{rim}})$ and equal $1$ on $\mathcal{U}^\perp$.
+\end{proof}
+
+Complementing $\phi_{\mathrm{soft}}$, the replicated-boundary 4-neighbor RGB Laplacian edge map $\phi_{\mathrm{lap}} = \norm{Kx}_2 / \norm{\norm{Kx}_2}_2$ ($Kx = 4x - x_L - x_R - x_U - x_D$, windowed by $\mathrm{circ}$ in code) is identically invariant to constant-background RGB recoloring and exactly $90^\circ$-equivariant (CPU Test~T17). In Stage~2, a training-only unit geometric head $h(c) = \operatorname{normalize}(P z_f) \in S^{15}$ optimizes a 4-view batch $v \in \{00, 10, 01, 11\}$ (original, foreground-recolored, background-perturbed, and joint recolor+background; note that during training views $10$ and $11$ draw independent random recolorings, whereas the evaluation factorial audit in Section~\ref{sec:exp-v81} uses strictly paired deterministic views) paired with a clamped \textbf{symmetry-respecting adaptive reference margin} $m_{i,\alpha} = \min(0.66,\, 0.55\,\Delta_{\mathrm{ref}}(c_i, T_\alpha c_i))$:
+\begin{equation}
+  \cL_{\mathrm{geom}} = \E_i\!\left[\max_{v \in \{10, 01, 11\}} \norm{h_{i,v} - h_{i,00}}_2^2\right] + \lambda_{\mathrm{sep}}\,\E_{i,\alpha}\!\left[\ReLU\big(m_{i,\alpha} - \norm{h_{i,00} - h_{i,\alpha}}_2\big)^2\right].
+  \label{eq:lgeom}
+\end{equation}
+On clean or symmetry-preserving backgrounds, $m_{i,\alpha}$ automatically vanishes whenever $T_\alpha$ is an exact symmetry of the object (e.g., $\alpha = 90^\circ$ on a $C_4$ cross gives raw cue distance $0.00 \implies m=0$, vs.\ $\alpha = 45^\circ$ raw distance $1.0941 \implies m = 0.6018$, CPU Test~T18; note that asymmetric backgrounds can induce nonzero residual cue distance even under object symmetry).
+
+% -----------------------------------------------------------------------------
+\subsection{Pillar IId (v8.2-3D): Causal Token-Ablation Discovery \& Translation-Decoupled Spectrum (Proposition P11)}
+\label{sec:p11}
+% -----------------------------------------------------------------------------
+
+Extending pure-SSL world models to 3D perspective manipulation (\texttt{OGBench visual-cube-single-v0}, $64\times 64$ RGB, 5-D UR5e actions, $5\times 5\text{ px} = 0.61\%$ cube) breaks three 2D assumptions simultaneously: (1) 3D perspective cube yaw induces foreshortening and facet shading rather than 2D in-plane rotation $T_\alpha$; (2) full-spectrum 3D textured backgrounds fill all 3 RGB dimensions on the crop rim ($\operatorname{rank}(C_{\mathrm{rim}}) = 3$), collapsing Proposition~\ref{prop:v81-soft}'s border nullspace; and (3) at tight 3D zoom ($z_m = 0.25$), a mere $1.5\text{ px}$ locator jitter collapses spatially pooled geometry from $R^2 = 0.605 \to 0.004$.
+
+\paragraph{Stage-1A/1B: 1-Pass Causal Token-Ablation Bootstrapped Discovery.}
+Rather than relying on 2D persistence salience alone, Stage~1A trains a native $64\times 64$ ViT (\texttt{GeneralViT64}, $8\times 8$ patch grid $= 64$ tokens, $d_z = 64$) via \emph{Warmup-CALI} (steps $0$--$377$, locking $b_{\mathrm{pos}} > 0.92$) followed by an \emph{Orthogonal Arm/Cube Split} (steps $378$--$898$: $\Delta z$-ID restricted to $z^{:32}$ for the ego arm, slow-feature pressure on $z^{32:}$, $\HSIC(z^{:32}, z^{32:})$, and surgical Theorem~P7* with $\beta = 5.0$). We then execute an \textbf{exact 1-pass $8\times 8$ causal token ablation} over $12{,}288$ cached frames ($\approx 1.8\text{ s}$ on RX~9070): replacing each token $p \in \{0,\dots,63\}$ with the image's mean token measures
+\begin{align}
+  d_{\mathrm{ego}}(p) &= \norm{z^{:32}(x) - z^{:32}(x^{\setminus p})}_2^2, \qquad
+  d_{\mathrm{obj}}(p) = \norm{z^{32:}(x) - z^{32:}(x^{\setminus p})}_2^2, \nonumber \\
+  d_{\mathrm{exc}}(p) &= \ReLU\big(\hat{d}_{\mathrm{obj}}(p) - 0.60\,\hat{d}_{\mathrm{ego}}(p)\big),
+  \label{eq:causal-ablation}
+\end{align}
+where $\hat{d}_\bullet$ denotes per-frame max-normalized maps ($d_{\mathrm{full}} = d_{\mathrm{ego}} + d_{\mathrm{obj}}$), yielding a self-supervised foreground mask $\mathrm{Top}\text{-}14(\hat{d}_{\mathrm{full}}) \cup \mathrm{Top}\text{-}2(d_{\mathrm{exc}})$ and a $16\times 16$ spatial target $q_{16} \propto \mathrm{interp}(d_{\mathrm{exc}}^3)$. Stage~1B ($651$ steps) fine-tunes the ViT alongside a \textbf{Zero-BN \texttt{LayerNorm} 22-D coarse head} (matched to balanced $11$-ego + $11$-obj teacher PCA) and an un-detached $0.5\text{-ms}$ \texttt{HybridSpatialLocator16} (fusing $4\times 4$ local patches with upsampled $8\times 8$ ViT tokens) under $2\times 2$ sub-patch generic full-spectrum background counterfactuals protecting $\mathrm{Top}\text{-}2(d_{\mathrm{exc}})$.
+
+\paragraph{Stage-2 3D Spectral-Geometric Branch (Proposition P11).}
+To eliminate both rank-3 rim collapse and sub-pixel translation-jitter collapse, \texttt{SCG-JEPA-3D} applies 1-step appearance-free \textbf{Sobel energy re-centering} $\mu_{\mathrm{fine}} = \mu_0 + z_m\,\clip_{[-0.38, 0.38]}(\bar{u}_{\mathrm{Sobel}^2})$ inside Gaussian window $G_{\mathrm{rec}}$ ($\sigma = 0.42$), then extracts a $128$-D 2D Fourier amplitude vector from zero-\texttt{Conv2d} Sobel RGB gradient magnitude $s(u)$ and 4-neighbor Laplacian $l(u)$ weighted by $W(u) = G_{\mathrm{obj}}(u) w_H(u)$ ($\sigma_o = 0.34$, 2D Hann taper $w_H$):
+\begin{equation}
+  f_{\mathrm{spec}}(x) = \Big[\operatorname{norm}\!\big(\mathrm{AvgPool}_{2\times 2}(|\mathcal{F}\{W s\}|_{8:24})\big),\; \operatorname{norm}\!\big(\mathrm{AvgPool}_{2\times 2}(|\mathcal{F}\{W l\}|_{8:24})\big)\Big] \in \R^{128}.
+  \label{eq:fft-vec}
+\end{equation}
+
+\begin{proposition}[Proposition P11: Windowed Fourier Amplitude Shift Bound \& Rim-Nullspace Independence]
+\label{prop:p11}
+Let $s(u) = \norm{\nabla_{\mathrm{Sobel}} x(u)}_2 \ge 0$ and $l(u) = \norm{K_{\mathrm{Lap}} x(u)}_2 \ge 0$ be local finite-difference edge magnitudes with smooth window $W(u) = G_{\mathrm{obj}}(u) w_H(u)$, and let $\mathcal{F}$ denote the \emph{unitary} 2D Fourier transform on $L^2(\R^2)$ (or the unitary $32\times 32$ discrete DFT for integer cyclic shifts $\delta \in \mathbb{Z}^2$ without boundary wrap-around).
+\begin{enumerate}
+  \item \emph{(Idealized Shift Invariance \& Window-Lipschitz Perturbation Bound):} For any compactly supported edge map $g \in \{s, l\}$ and shift $g_\delta(u) = g(u - \delta)$: (a) without window truncation, $\abs{\mathcal{F}\{g_\delta\}(\omega)} = \abs{e^{-i\omega\cdot\delta}\mathcal{F}\{g\}(\omega)} = \abs{\mathcal{F}\{g\}(\omega)}$ is \emph{identically invariant} to $\delta$; (b) under smooth window $W$, if $\abs{W(u) - W(u-\delta)} \le L_W \norm{\delta}_2$ on $\operatorname{supp}(g_\delta)$, then by Parseval's identity and the reverse triangle inequality,
+  \begin{align}
+    \norm{\abs{\mathcal{F}\{W \cdot g_\delta\}} - \abs{\mathcal{F}\{W \cdot g\}}}_2
+    &\;\le\; \norm{\mathcal{F}\{W \cdot g_\delta\} - e^{-i\omega\cdot\delta}\mathcal{F}\{W \cdot g\}}_2 \nonumber \\
+    &\;=\; \norm{\big(W(\cdot) - W(\cdot-\delta)\big)\,g_\delta}_2
+    \;\le\; L_W \norm{\delta}_2 \norm{g}_2.
+    \label{eq:p11-bound}
+  \end{align}
+  \item \emph{(Independence from Border-Covariance Nullspace \& Symmetry Scope):} Unlike $W_\tau = \tau(C_{\mathrm{rim}} + \tau^2 I_3)^{-1/2}$ (which relies on a low-rank rim nullspace $\operatorname{rank}(C_{\mathrm{rim}}) < 3$), local Sobel/Laplacian operators do \emph{not} depend on $C_{\mathrm{rim}}$; they remain well-defined under full-rank rim clutter whenever local foreground-background contrast is present (noting that pathological iso-colored or saddle-symmetric patches can still cancel finite differences, so clutter robustness is verified empirically). Furthermore, because $W\cdot g$ is real-valued, $\abs{\mathcal{F}\{W\cdot g\}(-\omega)} = \abs{\mathcal{F}\{W\cdot g\}(\omega)}$ carries inherent $\pi$-conjugate symmetry (matching even-order $C_{2k}$ symmetries such as the $C_4$ cube without specifying $k$, while discarding directed $m=1$ sign).
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Let $T_\delta f(u) := f(u - \delta)$. The Fourier shift theorem gives $\mathcal{F}\{T_\delta(W \cdot g)\}(\omega) = e^{-i\omega\cdot\delta}\mathcal{F}\{W\cdot g\}(\omega)$, so $\abs{\mathcal{F}\{T_\delta(W\cdot g)\}} = \abs{\mathcal{F}\{W\cdot g\}}$ identically. Applying the pointwise reverse triangle inequality and Parseval's theorem yields \eqref{eq:p11-bound}.
+\end{proof}
+
+\begin{remark}[Discrete Implementation Gap in \texttt{extract\_sobel\_lap\_fft\_vec}]
+In \texttt{scg\_cube3d\_core.py}, \texttt{torch.fft.fft2} uses default unnormalized scaling ($\times 32$ on $32\times 32$, multiplying \eqref{eq:p11-bound} by $32$ prior to normalization), followed by bilinear resampling, central $16\times 16$ cropping, $2\times 2$ average pooling, and $L_2$-normalization (propagating the bound through normalization additionally requires a positive feature-norm lower bound). Thus \eqref{eq:p11-bound} motivates the design rather than certifying exact invariance of the pooled vector \eqref{eq:fft-vec}.
+\end{remark}
+
+Crucially, because raw nonnegative $|\mathcal{F}\{\cdot\}|$ spectra share a strong low-frequency DC hump (pairwise cosine similarity $\approx 0.985$, giving near-zero orientation gradient under uncentered cosine loss), our Zero-BN \texttt{GeomSpectralEncoder} ($128 \to 24\text{-D}$ $z_{\mathrm{spec}}$, plus $h_{\mathrm{geom}} \in S^{15}$) standardizes $y_{\mathrm{tgt}} = \clip_{[-5,5]}((f_{\mathrm{spec}} - \hat{\mu}_f)/\hat{\sigma}_f)$ using pure-SSL training statistics and minimizes standardized reconstruction MSE + foreground-recolor/outer-ring invariance + adaptive-margin separation on $h_{\mathrm{geom}}$, combining with a $16\text{-D}$ 5-D CF-MJEPA foveal branch into the exact $64\text{-D}$ latent $[\mu_{\mathrm{fine}}(2),\, 3\tanh(z_c/3)(22),\, 3\tanh(z_{\mathrm{dyn}}/3)(16),\, z_{\mathrm{spec}}(24)]$.
+
+% -----------------------------------------------------------------------------
+\subsection{Pillar III: Zero-Search Control, Theorem P10, and Dual-Branch Flow DiT}
+\label{sec:p10}
+% -----------------------------------------------------------------------------
+
+\begin{theorem}[Theorem P10: Full-Input Half-Turn Barrier \& Open-Loop Paired-OOD Regret]
+\label{thm:p10}
+Let $\pi^*(s_t)$ be the expert action-chunk target and $\pi_\omega(\tilde{z}_t)$ any policy on $\tilde{z}_t = [z_{t-1}, z_t, z_t - z_{t-1}, \dots]$ with ID open-loop RMSE $\varepsilon_{\mathrm{ID}}$.
+\begin{enumerate}
+  \item If $\tilde{z}_t$ is $\pi$-symmetric with conditional branch weight $p(\theta)$, every policy satisfies $\E\norm{\pi_\omega(\tilde{z}_t) - \pi^*(s_t)}_2^2 \ge \E[p(\theta)(1-p(\theta))\norm{\pi^*(s(\theta)) - \pi^*(s(\theta+\pi))}_2^2]$.
+  \item If $\pi_\omega$ is $L_\pi$-Lipschitz in $(z_{t-1}, z_t, z_t - z_{t-1})$, then under paired background shift $x_A \mapsto x_B$ with latent shift $\rho_\cZ := \max_{\tau\in\{t-1,t\}}(\E\norm{\phi(x_{B,\tau}) - \phi(x_{A,\tau})}_2^2)^{1/2}$, single-step open-loop chunk RMSE on domain $B$ satisfies $\text{RMSE}_B \le \varepsilon_{\mathrm{ID}} + \sqrt{6}\,L_\pi\,\rho_\cZ$ ($\sqrt{6}$ sharp at $e_t = -e_{t-1}$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~1 completes the square over $p\norm{v-a}_2^2 + (1-p)\norm{v-b}_2^2$; Part~2 bounds $\norm{e_{t-1}}_2^2 + \norm{e_t}_2^2 + \norm{e_t - e_{t-1}}_2^2 \le 3\norm{e_{t-1}}_2^2 + 3\norm{e_t}_2^2$ and applies Minkowski.
+\end{proof}
+
+\begin{remark}[Open-Loop Scope Boundary \& Multimodal Flow Matching]
+Theorem~\ref{thm:p10} certifies \emph{single-step open-loop} paired-view imitation regret only and does not imply monotonic closed-loop ranking. In v7.5.2, a deterministic \texttt{SmoothL1} MLP actor mode-averaged multimodal Push-T contacts ($0.11$--$0.31$ coverage). In v8.0--v8.2, we replace it identically across \emph{all} arms with a zero-\texttt{Conv1d} \textbf{Dual-Branch LayerNorm AdaLN-DiT Conditional Flow Matching Policy} \citep{lipman2023flowmatching,peebles2023dit} ($6$-step RK2 ODE, exact \texttt{dt=1} velocity alignment): separate \texttt{LayerNorm}-projected visual and proprioceptive branches prevent high-dimensional $z_t$ from drowning $2$-D/$6$-D proprioception while letting every arm operate in both \texttt{PurePx} and \texttt{PixPos} modes (and goal-conditioned HER in 3D).
+\end{remark}
+
+% =============================================================================
+\section{SCG-JEPA v8.2 Architecture Progression and Parity}
+\label{sec:arch}
+% =============================================================================
+
+Figure~\ref{fig:arch-2d} summarizes the 2D \texttt{v8.0/v8.1} architecture, and Figure~\ref{fig:arch-3d} details the 3D perspective \texttt{SCG-JEPA-3D} pipeline (Algorithm~\ref{alg:3d}). Table~\ref{tab:parity} documents latent dimensions ($64$-D across all arms), trunk dropout ($\texttt{drop}=0.0$), parameter counts, gradient steps, and mechanism asymmetries across our reduced-budget baseline re-implementations (\texttt{LeWM-Wide}, \texttt{CALI-SV}) and SCG arms. Explicitly, \texttt{CALI-SV} uses $28\%$--$33\%$ fewer parameters than SCG arms, 3D SCG runs $31\%$ more steps ($2{,}350$ vs.\ $1{,}800$; $2.6$--$3.5\times$ wall time), and the v8.0--v8.2 baseline re-implementations do not receive SCG's self-synthesized counterfactual augmentations or fixed edge/spectral cues---an explicit comparison asymmetry we note when interpreting cross-family gaps.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize, >=Stealth, node distance=5mm and 7mm,
+  s1/.style={draw=blue!65!black, fill=blue!6, rounded corners=3pt, thick, align=center, minimum height=9mm, inner sep=3.5pt},
+  bridge/.style={draw=teal!65!black, fill=teal!6, rounded corners=3pt, thick, align=center, minimum height=9mm, inner sep=3.5pt},
+  s2/.style={draw=violet!70!black, fill=violet!6, rounded corners=3pt, thick, align=center, minimum height=9mm, inner sep=3.5pt},
+  loss/.style={draw=orange!75!black, fill=orange!8, rounded corners=2pt, dashed, thick, align=center, inner sep=3pt},
+  ctl/.style={draw=green!55!black, fill=green!7, rounded corners=3pt, thick, align=center, minimum height=9mm, inner sep=3.5pt},
+  arr/.style={->, thick, draw=black!75},
+  darr/.style={->, thick, dashed, draw=orange!75!black}
+]
+  \node[s1, minimum width=20mm] (inp) {2D RGB $x_t$\\$3\times 96\times 96$};
+  \node[s1, right=8mm of inp, yshift=11mm, minimum width=36mm] (cvit) {\textbf{Stage-1 CoarseViT96}\\$12\times 12$, \texttt{drop=0.0}\\Frozen-BN \texttt{Coarse-CF} $\to z_c \in \R^{22}$};
+  \node[s1, right=8mm of inp, yshift=-11mm, minimum width=36mm] (sal) {\textbf{LocalPatchSalience24}\\3-hop $3\times 3$ \texttt{unfold} ($28^2$ RF)\\Chromatic CF (v8.1) $\to \mu_t, \ell_{24}$};
+  \node[loss, above=5mm of cvit, minimum width=38mm] (l1) {Fwd $K=4$ + SIGReg + ID ($z_c^{:10}$)\\+ SADL + \textbf{Thm P7*} + \texttt{Coarse-CF}};
+  \node[loss, below=5mm of sal, minimum width=40mm] (l1s) {Wide-lag Hellinger + $\tau_{\mathrm{var}}=0.085$ + HSIC\\Causal $z^{\mathrm{sal}} \to$ \textbf{Thm P7*} + Chromatic Inv.};
+  \node[bridge, right=9mm of sal, yshift=11mm, minimum width=36mm] (warp) {\textbf{Fused Warp + v8.1 Cues}\\Local Logit Norm + $\mathrm{circ}$\\$g_6 = [\text{RGB}_m, m_c, \phi_{\mathrm{soft}}, \phi_{\mathrm{lap}}]$};
+  \node[s2, right=9mm of warp, minimum width=38mm] (fov) {\textbf{Stage-2 FovealViT32}\\$8\times 8$, Dual-Mode BN\\$\to z_f \in \R^{40}$, $h_{\mathrm{geom}} \in S^{15}$};
+  \node[loss, above=6mm of fov, minimum width=40mm] (l2clean) {Clean Fwd + SIGReg + SADL\\+ FG Token Iso + \textbf{Thm P7*}};
+  \node[loss, right=8mm of fov, yshift=10mm, minimum width=35mm] (l2mj) {Masked CF-MJEPA (\textbf{Thm P8})\\Pure Weighted MSE vs.\ EMA};
+  \node[loss, right=8mm of fov, yshift=-10mm, minimum width=38mm] (l2p9) {\textbf{Thm P9*} + \textbf{4-View $\cL_{\mathrm{geom}}$}\\$\{00,10,01,11\}$ + Adaptive Margin};
+  \node[ctl, below=7mm of fov, minimum width=48mm] (ctrl) {\textbf{Bounded $z_t = [\mu_t, 3\tanh(z_c/3), 3\tanh(z_f/3)] \in \R^{64}$}\\Dual-Branch AdaLN-DiT Flow Matching (6-step RK2)};
+
+  \draw[arr] (inp.east) -- ++(3mm,0) |- (cvit.west);
+  \draw[arr] (inp.east) -- ++(3mm,0) |- (sal.west);
+  \draw[darr] (cvit.north) -- (l1.south);
+  \draw[darr] (sal.south) -- (l1s.north);
+  \draw[arr] (sal.east) -- ++(3mm,0) |- (warp.west);
+  \draw[arr] (inp.south) -- ++(0,-19mm) -| (warp.south);
+  \draw[arr] (warp.east) -- (fov.west);
+  \draw[darr] (fov.north) -- (l2clean.south);
+  \draw[darr] (fov.east) -- ++(3mm,0) |- (l2mj.west);
+  \draw[darr] (fov.east) -- ++(3mm,0) |- (l2p9.west);
+  \draw[arr] (fov.south) -- (ctrl.north);
+  \draw[arr] (cvit.east) -- ++(4.5mm,0) -- ++(0,-33mm) -| ($(ctrl.west)+(-2mm,0)$) -- (ctrl.west);
+\end{tikzpicture}%
+}
+\caption{Unified 2D \textbf{SCG-JEPA v8.0/v8.1} architecture (\texttt{scg\_v80\_core.py}, \texttt{scg\_v81\_geom\_core.py}). Compared to v7.5.2, Stage~1 adds strictly frozen-BN low-salience \texttt{Coarse-CF} (and chromatic salience CF in v8.1) with compact $z_c \in \R^{22}$; Stage~2 adds appearance-independent cues $(\phi_{\mathrm{soft}}, \phi_{\mathrm{lap}})$ and 4-view factorial $\cL_{\mathrm{geom}}$ alongside Theorem~P8 and Theorem~P9*; and all arms share an identical zero-\texttt{Conv1d} Dual-Branch AdaLN-DiT Flow Matching policy.}
+\label{fig:arch-2d}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize, >=Stealth, node distance=5mm and 7mm,
+  s1/.style={draw=blue!65!black, fill=blue!6, rounded corners=3pt, thick, align=center, minimum height=9mm, inner sep=3.5pt},
+  bridge/.style={draw=teal!65!black, fill=teal!6, rounded corners=3pt, thick, align=center, minimum height=9mm, inner sep=3.5pt},
+  s2/.style={draw=violet!70!black, fill=violet!6, rounded corners=3pt, thick, align=center, minimum height=9mm, inner sep=3.5pt},
+  ctl/.style={draw=green!55!black, fill=green!7, rounded corners=3pt, thick, align=center, minimum height=9mm, inner sep=3.5pt},
+  arr/.style={->, thick, draw=black!75}
+]
+  \node[s1, minimum width=22mm] (x3) {3D RGB $x_t$\\$3\times 64\times 64$};
+  \node[s1, right=6mm of x3, minimum width=36mm] (s1a) {\textbf{Stage-1A Causal Teacher}\\Warmup-CALI $\to$ Arm/Cube\\Split + \textbf{Thm P7*} ($\beta=5$)};
+  \node[bridge, right=6mm of s1a, minimum width=34mm] (abl) {\textbf{1-Pass $8\times 8$ Ablation}\\$d_{\mathrm{exc}}=\ReLU(\hat{d}_{\mathrm{obj}} - 0.6\hat{d}_{\mathrm{ego}})$\\$\mathrm{Top}\text{-}14 \cup \mathrm{Top}\text{-}2$ Mask};
+  \node[s1, right=6mm of abl, minimum width=38mm] (s1b) {\textbf{Stage-1B OOD Student}\\Zero-BN \texttt{CoarseLN(22)}\\+\,\texttt{HybridLoc16} ($2\times 2$ CF)};
+  \node[bridge, below=7mm of s1b, minimum width=38mm] (rec) {\textbf{1-Step Sobel Re-Center}\\$z_m=0.25 \to \mu_{\mathrm{fine}} \in \R^2$\\Zero 2D Rotation $T_\alpha$!};
+  \node[s2, left=7mm of rec, yshift=5.5mm, minimum width=36mm] (ba) {\textbf{Branch A: FovealViT32}\\6-ch + 5-D CF-MJEPA (P8)\\+ Fwd + P7* $\to z_{\mathrm{dyn}} \in \R^{16}$};
+  \node[s2, left=7mm of rec, yshift=-6.5mm, minimum width=36mm] (bb) {\textbf{Branch B: SpectralEnc}\\Zero-BN $|\mathrm{FFT2}(\text{Sobel, Lap})|$\\(\textbf{Prop.~P11}) $\to z_{\mathrm{spec}} \in \R^{24}$};
+  \node[ctl, left=7mm of ba, yshift=-6mm, minimum width=38mm] (c3) {\textbf{64-D 3D Latent}\\$[\mu_{\mathrm{fine}}, z_c, z_{\mathrm{dyn}}, z_{\mathrm{spec}}]$\\HER \texttt{DualBranchGCFlowDiT}};
+
+  \draw[arr] (x3.east) -- (s1a.west);
+  \draw[arr] (s1a.east) -- (abl.west);
+  \draw[arr] (abl.east) -- (s1b.west);
+  \draw[arr] (s1b.south) -- (rec.north);
+  \draw[arr] (rec.west) -- ++(-3mm,0) |- (ba.east);
+  \draw[arr] (rec.west) -- ++(-3mm,0) |- (bb.east);
+  \draw[arr] (ba.west) -- ++(-3mm,0) |- (c3.east);
+  \draw[arr] (bb.west) -- ++(-3mm,0) |- (c3.east);
+\end{tikzpicture}%
+}
+\caption{3D-native \textbf{SCG-JEPA-3D} architecture (\texttt{paper3\_cube3d/scg\_cube3d\_core.py}) for \texttt{OGBench visual-cube-single-v0}. Uses zero pretraining, zero 2D circular harmonics, zero fake 2D image-plane rotation $T_\alpha$, zero \texttt{Conv2d}, and zero hardcoded UR5e kinematics.}
+\label{fig:arch-3d}
+\end{figure}
+
+\begin{algorithm}[t]
+\caption{SCG-JEPA-3D Training on $64\times 64$ 3D Perspective Manipulation (\texttt{scg\_cube3d\_core.py})}
+\label{alg:3d}
+\begin{algorithmic}[1]
+\Require Sequence sampler $\mathcal{S}_{\mathrm{seq}}$ ($K=4, d_a=5$), frame sampler $\mathcal{S}_{\mathrm{fr}}$, $\text{steps}_c = 1550$ ($899$ 1A + $651$ 1B), $\text{steps}_f = 800$, zoom $z_m = 0.25$.
+\State \textbf{Stage 1A (Causal Teacher, $899$ steps):} Train \texttt{GeneralViT64} ($d_z=64, \texttt{drop}=0.0$) with Warmup-CALI ($\text{step} < 378$: Fwd $K=4$ + SIGReg + full $\Delta z$-ID + ego $\Delta z$-ID on $z^{:32}$), then Orthogonal Split ($\text{step} \ge 378$: full ID $\to 0$, $0.70\,\cL_{\mathrm{id}}(z^{:32})$, $0.35\,\cL_{\mathrm{slow}}(z^{32:})$, $0.45\,\HSIC(z^{:32}, z^{32:})$, and Theorem~P7* with $\beta=5.0$).
+\State \textbf{Frozen 1-Pass $8\times 8$ Causal Token Ablation:} Over $12{,}288$ cached frames, compute $(d_{\mathrm{ego}}, d_{\mathrm{obj}}, d_{\mathrm{exc}})$ via \eqref{eq:causal-ablation}, balanced $11+11$ PCA targets $z_{\mathrm{tgt}}^{22}$, protection mask $\mathrm{Top}\text{-}14(\hat{d}_{\mathrm{full}}) \cup \mathrm{Top}\text{-}2(d_{\mathrm{exc}})$, and spatial target $q_{16}$.
+\State \textbf{Stage 1B (OOD Student, $651$ steps):} Fine-tune \texttt{vit} + Zero-BN \texttt{CoarseLN(22)} + un-detached \texttt{HybridSpatialLocator16} on clean $x$ and $2\times 2$ sub-patch generic full-spectrum CF $x_{\mathrm{cf}}$ (protecting cube-core $\mathrm{Top}\text{-}2$), plus alternating sequence Fwd ($0.45$) + 5-D ID ($0.40$). Freeze Stage~1.
+\State \textbf{Stage 2 (Dual-Branch 3D Foveal Geometry, $800$ steps, exact $40$-D $z_f$):} Precompute pure-SSL $(\hat{\mu}_f, \hat{\sigma}_f)$ of $f_{\mathrm{spec}}$ \eqref{eq:fft-vec}. On each batch, run 1-step Sobel re-centering $\mu_0 \to \mu_{\mathrm{fine}}$, then jointly train:
+  (a) \emph{Branch A} ($16$-D \texttt{FovealViT32}, 6-ch $[\text{RGB}_m, m_{\mathrm{core}}, \text{Sobel}, \text{Lap}]$): 5-D pure-MSE CF-MJEPA (Theorem~P8) + Fwd $K=4$ + SIGReg + SADL + Theorem~P7*;
+  (b) \emph{Branch B} ($24$-D Zero-BN \texttt{GeomSpectralEncoder}): standardized $|\mathrm{FFT2}|$ reconstruction MSE on clean/recolored/outer-ring-perturbed crops + invariance + adaptive-margin separation on $h_{\mathrm{geom}} \in S^{15}$.
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table}[t]
+\centering
+\caption{Architecture and compute-budget disclosure across 2D Push-T (\texttt{v8.0}/\texttt{v8.1}) and 3D OGBench (\texttt{v8.2-3D}). Every arm outputs 64-D latents, sets ViT $\texttt{drop}=0.0$, uses zero pretraining and zero pixel decoders, and shares an identical downstream Flow DiT policy. \texttt{LeWM-Wide} and \texttt{CALI-SV} are our own reduced-budget re-implementations without CF augmentations or fixed edge/spectral cues; \texttt{CALI-SV} has $28$--$33\%$ fewer parameters, and 3D SCG runs $2{,}350$ vs.\ $1{,}800$ steps (per-seed wall times in Appendix~\ref{app:repro}).}
+\label{tab:parity}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccl@{}}
+\toprule
+Domain & Arm & Latent Split & Params & Steps & 2D $T_\alpha$ & Key Mechanism \\
+\midrule
+\multirow{6}{*}{2D $96^2$}
+  & LeWM-Wide (re-impl.) & 64-D & 2,493,520 & 1,800 & No & Fwd $K=4$ + SIGReg ($d=232$; no CF/edge cues) \\
+  & CALI-SV (re-impl.) & 64-D & 1,751,680 & 1,800 & No & LeWM + single-view $\Delta z$-ID (no CF/edge cues) \\
+  & SCG-v8-NoCF (v7.5.2-style) & 32+32 & 2,423,201 & 900+900 & Yes & P7* + Local24 + P8 + P9* (no Stage-1 CF) \\
+  & SCG-v8-NoP9 & 2+22+40 & 2,422,113 & 900+900 & No & + Stage-1 Frozen-BN \texttt{Coarse-CF} + $3\tanh$ \\
+  & \textbf{SCG-JEPA-v8.0} & 2+22+40 & 2,422,193 & 900+900 & Yes & NoP9 + Theorem P9* (+80-p \texttt{eq\_head}) \\
+  & \textbf{SCG-JEPA-v8.1} & 2+22+40 & 2,426,929 & 900+900 & Yes & v8.0 + $(\phi_{\mathrm{soft}},\phi_{\mathrm{lap}})$ + 4-view $\cL_{\mathrm{geom}}$ \\
+\midrule
+\multirow{4}{*}{3D $64^2$}
+  & LeWM-Wide (re-impl.) & 64-D & 2,415,104 & 1,800 & No & Native $64^2$ ViT ($d=232$), Fwd $K=4$ + SIGReg \\
+  & CALI-SV (re-impl.) & 64-D & 1,686,784 & 1,800 & No & Native $64^2$ ViT ($d=192$), Fwd + 5-D $\Delta z$-ID \\
+  & SCG-3D-NoGeom (Ablation) & 2+22+40 & 2,469,351 & 1550+800 & No & Causal Ablation + CoarseLN + 40-D CF-MJEPA \\
+  & \textbf{SCG-JEPA-3D} & 2+22+16+24 & 2,508,159 & 1550+800 & \textbf{No} & + Sobel Re-Center + Zero-BN $|\mathrm{FFT2}|$ (Prop.~P11) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% =============================================================================
+\section{Experimental Evaluation and Audits}
+\label{sec:exp}
+% =============================================================================
+
+All GPU runs were executed sequentially on a single AMD Radeon RX~9070 (Windows ROCm PyTorch, \texttt{bfloat16} AMP) across three seeds ($0, 1, 2$), strictly episode-disjoint train/test splits, and raw finite unclipped $R^2$ (fail-closed \texttt{ValueError} on constant targets). All formal metrics report descriptive $\text{mean} \pm \text{sd}$ ($N=3$, sample $ddof=1$, vs.\ population $ddof=0$ in Paper \#1 Appendix~B; no formal significance test is claimed at $n=3$) directly from verified JSON digests, with per-seed breakdowns in Appendix~\ref{app:perseed}.
+
+\paragraph{Dataset Splits, Procedural Distractors, Probe Protocol, and Development-Leakage Disclosure.}
+\emph{Datasets:} 2D Monochrome Push-T and $C_4$-Cross each use $1{,}600$ synthetic training episodes with held-out episode-disjoint evaluation splits; Official 2D Push-T (\texttt{lerobot/pusht\_image} \citep{lerobot2024pusht}) uses $160$ human demonstration training episodes ($0..159$) and $46$ held-out test episodes ($160..205$).
+\emph{Background families:} In both 2D and 3D distracting suites, \texttt{train\_distract} renders rotating sinusoidal stripes plus two orbiting discs, whereas \texttt{unseen\_ood\_distract} renders a single procedural test pattern comprising a rotating high-frequency checkerboard, concentric rings, an orbiting rectangle, and an orbiting ellipse.
+\emph{Zero-shot probe protocol:} Linear Ridge ($\lambda=10^{-2}$) and 2-layer MLP probes are fit strictly on ID training latents and applied \emph{zero-shot without refitting} to ID and OOD test splits (explaining why distribution shift can yield strongly negative OOD $R^2$).
+\emph{Development-overlap disclosure:} Loss weights, architectural thresholds, and the \texttt{v7.5.2} $\to$ \texttt{v8.0} $\to$ \texttt{v8.1} and 3D \texttt{v1} $\to$ \texttt{v5} iterations were tuned using Seed~0 gate diagnostics and by observing performance on the single \texttt{unseen\_ood\_distract} pattern; thus Seed~0 overlaps with development (one-third of the $n=3$ mean), and \texttt{unseen\_ood\_distract} is development-informed rather than blind out-of-distribution. Evaluating strictly held-out fresh seeds and newly locked OOD patterns alongside matched-budget augmented baselines is therefore essential for confirmatory claims.
+
+% -----------------------------------------------------------------------------
+\subsection{CPU Mathematical Invariant Verification (19/19 Tests Passing)}
+\label{sec:exp-cpu}
+% -----------------------------------------------------------------------------
+
+Table~\ref{tab:cpu-tests} records all \textbf{19/19 passing CPU mathematical invariant tests} across \texttt{paper2/\allowbreak test\_theory\_\allowbreak invariants.py} (T1--T13), \texttt{paper3\_\allowbreak control/\allowbreak test\_v80\_\allowbreak invariants.py} (T14--T16), and \texttt{paper3\_\allowbreak control/\allowbreak test\_v81\_\allowbreak geom\_invariants.py} (T17--T19).
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Complete 19/19 CPU mathematical invariant verification suite (exit code 0 on all three test files).}
+\label{tab:cpu-tests}
+\begin{tabularx}{\textwidth}{@{}cl>{\raggedright\arraybackslash}X@{}}
+\toprule
+\# & Invariant / Theorem Tested & Measured Numerical Margin \\
+\midrule
+1--3 & Thm.~P7* $O(D)$ inv., Prop.~\ref{prop:ambient-masking} counterexample, zero collateral & $\Delta\cL < 10^{-6}$ (float rounding; $0.0$--$4.8\times 10^{-7}$ across platforms), $\Delta\nabla=8.61\times 10^{-9}$; Legacy $=0.0000$ vs.\ P7* $=0.0366$ ($\eta/s=27.4\times$); exact $0.0$ on static/inertial \\
+4 & Thm.~P8 tight-frame barrier \& Prop.~\ref{prop:app-orbit} & Barrier $=6.99$ (exact $7.0$); $z_{\mathrm{even}}=-0.015$; $z_{23}$ lin $-0.003 \to$ quad $1.0000$ \\
+5--6 & Local logit norm vs.\ $+1000$ OOD spike; Thm.~P9* & $\max\text{diff}=0.0$; rot sign err $=0.0000$; batch-indep $=0.0$; corner $\nabla=0$ \\
+7--13 & Centroids, Thm.~P10 $\sqrt{6}$, deg.\ eigenspace, zero-coupling, RNG & Off/Mono $=7.634/3.214\text{ px}$; exact $\sqrt{6}=2.4495$; deg.\ diff $=2.78\times 10^{-16}$; $w_{\mathrm{still}}=0$ diff $=0.0$; 0/20k RNG collisions; sym-$180^\circ$ gate false-admit ($w=1.00$) exposed \\
+\midrule
+14 & v8.0 Coarse-CF frozen-BN zero coupling \& stat immutability & Batch coupling $=0.0$, salience coupling $=0.0$, running stats unchanged \\
+15 & v8.0 Bounded-OOD 64-D allocation & Shape $(3,64)$, $\max|z^{2:}|=0.3276 \le 3.0$, $J(0)=1.000000$ \\
+16 & v8.0 \texttt{DualBranchFlowActionDiT} zero-\texttt{Conv1d} & Zero \texttt{Conv1d}; \texttt{PixPos} \& \texttt{PurePx} shapes $(4,16,2)$ valid \\
+\midrule
+17 & v8.1 Prop.~\ref{prop:v81-soft} border whitening \& Laplacian & $\tau=2/255$: orig $0.326 \le 0.679$, red $0.121 \le 0.243$; $\tau=10^{-7}$ null err $4.38\times 10^{-6}$, recolor $2.82\times 10^{-6}$; Lap recolor $1.43\times 10^{-6}$, $90^\circ$ eq.\ $3.87\times 10^{-8}$ \\
+18 & v8.1 $C_4$ symmetry-respecting adaptive margin & Raw cue $\Delta(90^\circ)=0.00$, $\Delta(45^\circ)=1.0941$ (clamped $m=0.6018$) \\
+19 & v8.1 4-view factorial + P9* zero BN mutation & Loss $=10.0530$ finite, BN running stats untouched \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{2D \texttt{SCG-JEPA v8.0}: Rescuing Official OOD \& Multimodal Flow Control (3 Seeds)}
+\label{sec:exp-v80}
+% -----------------------------------------------------------------------------
+
+Tables~\ref{tab:v80-repr} and~\ref{tab:v80-flow} report the formal 5-arm $\times$ 3-seed \texttt{v8.0} evaluation (\texttt{v80\_formal\_3seeds\_digest.json}, total wall time $7{,}147.0\text{ s}$), where \texttt{SCG-v8-NoCF} matches \texttt{v7.5.2 Full} on Official Push-T (differing slightly on Monochrome $0.853$ vs.\ $0.829$ due to separate synthetic split seeds) so the package-level effect of Stage-1 Frozen-BN \texttt{Coarse-CF} + $2{+}22{+}40$ bounded allocation (\texttt{SCG-JEPA-v8.0} vs.\ \texttt{SCG-v8-NoCF}) is measured directly.
+
+\begin{table}[t]
+\centering
+\caption{2D \textbf{SCG-JEPA v8.0} 3-seed representation results across Monochrome Distracting (Suite~A), Official Clean (Suite~B1), and Official Distracting + Unseen-OOD (Suite~B2). Stage-1 Frozen-BN \texttt{Coarse-CF} (\texttt{SCG-JEPA-v8.0} vs.\ \texttt{SCG-v8-NoCF}) rescues Official 64-D OOD $b\text{Rot}$ from $-0.936$ to $\mathbf{+0.500}$ (MLP $\mathbf{0.664}$) and nearly doubles Official ID linear $b\text{Rot}$ ($0.389 \to \mathbf{0.713}$).}
+\label{tab:v80-repr}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Suite A: Monochrome} & \multicolumn{2}{c}{Suite B1: Off.\ Clean} & \multicolumn{5}{c}{Suite B2: Official Distracting (+ Unseen-OOD)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-10}
+Arm & ID Lin / MAE & OOD Lin / MAE & $b_{xy}$ & Lin / MLP & ID $b_{xy}$ & ID Lin / MLP & OOD $b_{xy}$ & OOD Lin / MLP & Palette $\epsilon / \rho$ \\
+\midrule
+LeWM-Wide & $.034 / 75.4^\circ$ & $-.573 / 90.4^\circ$ & $.888$ & $.122 / .086$ & $.898$ & $.096 / .026$ & $.498$ & $-.934 / -.243$ & $2.98 / 2.50$ \\
+CALI-SV & $-.018 / 82.3^\circ$ & $-.276 / 90.1^\circ$ & $.863$ & $.127 / .114$ & $.895$ & $.065 / .009$ & $.076$ & $-2.869 / -1.000$ & $2.38 / 2.76$ \\
+\midrule
+SCG-v8-NoCF & $.903 / 8.4^\circ$ & $.853 / 12.4^\circ$ & $.927$ & $.455 / .577$ & $.928$ & $.389 / .489$ & $.706$ & $-.936 / -.449$ & $1.60 / 1.36$ \\
+SCG-v8-NoP9 & $.961 / 6.0^\circ$ & $.926 / 8.7^\circ$ & $.957$ & $.637 / .747$ & $.964$ & $.683 / .771$ & $\mathbf{.935}$ & $.442 / .581$ & $3.51 / 3.54$ \\
+\textbf{SCG-JEPA-v8.0} & $\mathbf{.967 / 5.2^\circ}$ & $\mathbf{.945 / 7.6^\circ}$ & $\mathbf{.963}$ & $\mathbf{.682 / .799}$ & $\mathbf{.967}$ & $\mathbf{.713 / .817}$ & $.934$ & $\mathbf{.500 / .664}$ & $\mathbf{1.23 / 1.12}$ \\
+\quad \texttt{Fov40} slice & $.967 / -$ & $.947 / 7.4^\circ$ & $.524$ & $.675 / .804$ & $.478$ & $.711 / .819$ & $.487$ & $\mathbf{.558 / .665}$ & --- \\
+\quad \texttt{eq\_head} & $.961 / 5.4^\circ$ & $.943 / 7.3^\circ$ & --- & $-.696 / -$ & --- & $-.682 / -$ & --- & $-.680 / -$ & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Live \texttt{dt=1} \texttt{gym\_pusht/PushT-v0} closed-loop control with identical Dual-Branch AdaLN-DiT Flow Matching (48 rollouts/arm/regime = 16 eps $\times$ 3 seeds, 300 max steps). We report \textbf{both Raw Max and Final \texttt{info["coverage"]}} (\texttt{Max/Fin}) alongside $\text{SR}_{75} / \text{SR}_{95}$. Honestly: representation gains decouple partially from live coverage---\texttt{SCG-JEPA-v8.0} leads Raw Max in only 1/6 cells (OOD \texttt{PixPos}: $.526$ vs.\ $.428$ NoCF, winning $2/3$ seeds) and Final coverage in 2/6 cells (Clean \texttt{PixPos} $.480$; OOD \texttt{PixPos} $.308$, $2.1$--$3.0\times$ comparators), while \texttt{CALI-SV} leads Clean \texttt{PurePx} ($.476/.204$) and \texttt{NoP9} exceeds \texttt{v8.0} on Seen-Dist \texttt{PixPos} ($.662/.495$ vs.\ $.605/.478$).}
+\label{tab:v80-flow}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Clean (\texttt{PurePx} / \texttt{PixPos})} & \multicolumn{2}{c}{Seen-Distracting (\texttt{PurePx} / \texttt{PixPos})} & \multicolumn{2}{c}{Unseen-OOD (\texttt{PurePx} / \texttt{PixPos})} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Arm & Raw Max/Fin (\texttt{Pure} $|$ \texttt{Pix}) & $\text{SR}_{75} / \text{SR}_{95}$ & Raw Max/Fin (\texttt{Pure} $|$ \texttt{Pix}) & $\text{SR}_{75} / \text{SR}_{95}$ & Raw Max/Fin (\texttt{Pure} $|$ \texttt{Pix}) & $\text{SR}_{75} / \text{SR}_{95}$ \\
+\midrule
+LeWM-Wide & $.344/.136$ $|$ $.626/.451$ & $.15/.06$ $|$ $.35/.04$ & $\mathbf{.285}/.023$ $|$ $.597/\mathbf{.515}$ & $.04/.00$ $|$ $.33/.08$ & $.137/\mathbf{.005}$ $|$ $.359/.144$ & $.00/.00$ $|$ $.08/.00$ \\
+CALI-SV & $\mathbf{.476/.204}$ $|$ $.551/.408$ & $.25/\mathbf{.13}$ $|$ $.19/.08$ & $.276/\mathbf{.070}$ $|$ $.557/.384$ & $.08/.02$ $|$ $.19/.06$ & $.114/.003$ $|$ $.281/.102$ & $.00/.00$ $|$ $.00/.00$ \\
+SCG-v8-NoCF & $.412/.169$ $|$ $.627/.408$ & $\mathbf{.27}/.08$ $|$ $.38/.13$ & $.249/.022$ $|$ $.582/.409$ & $.06/.00$ $|$ $.40/.04$ & $\mathbf{.160}/.003$ $|$ $.428/.125$ & $.00/.00$ $|$ $.15/.00$ \\
+SCG-v8-NoP9 & $.382/.135$ $|$ $\mathbf{.642}/.378$ & $.25/.02$ $|$ $.42/.08$ & $.270/.053$ $|$ $\mathbf{.662}/.495$ & $.06/.04$ $|$ $\mathbf{.50/.15}$ & $.137/.000$ $|$ $.418/.210$ & $.00/.00$ $|$ $.13/.00$ \\
+\textbf{SCG-JEPA-v8.0} & $.378/.092$ $|$ $.624/\mathbf{.480}$ & $.23/.04$ $|$ $\mathbf{.46/.17}$ & $.267/.047$ $|$ $.605/.478$ & $\mathbf{.10/.04}$ $|$ $.44/.15$ & $.132/.000$ $|$ $\mathbf{.526/.308}$ & $.00/.00$ $|$ $\mathbf{.31/.02}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Three findings stand out from \texttt{v8.0}: (1) the v8.0 package (Stage-1 Frozen-BN \texttt{Coarse-CF} + $2{+}22{+}40$ bounded allocation) lowers Official Distracting centroid error from $3.03/4.48\text{ px}$ to $2.08/2.29\text{ px}$ (ID/OOD), raises 64-D OOD $b\mathrm{Rot}$ from $-0.936 \to \mathbf{+0.500}$ ($22.2^\circ$ MAE, $2.8\%$ half-turn), and pushes Monochrome to $\mathbf{0.967/0.945}$ ($5.2^\circ/7.6^\circ$ MAE, 2-DOF \texttt{eq\_head} $0.961/0.943$; note that the incremental gain of P9* over \texttt{NoP9} is modest at $+0.030$ ID / $+0.058$ OOD while \texttt{NoP9} achieves higher Seen-Dist \texttt{PixPos} coverage $.662$ vs.\ $.605$ and Theorem~P9*'s Lipschitz premises are not directly measured on trained weights); (2) on the isolated palette-teacher audit ($\delta = 0.056$, clean $R^2 = 0.995$, never in SSL training), \texttt{SCG-JEPA-v8.0} achieves the lowest clean-fit error ($\epsilon = 1.231$) and OOD shift ($\rho = 1.125$) of any arm (Proposition~\ref{prop:app-budget}'s worst-case $R^2$ lower bound remains vacuous here); and (3) replacing \texttt{SmoothL1} BC with Dual-Branch Flow DiT lifts matched-encoder \texttt{SCG-v8-NoCF} OOD \texttt{PixPos} max coverage from $0.138 \to 0.428$, with \texttt{SCG-JEPA-v8.0} reaching $\mathbf{0.526}$ max / $\mathbf{0.308}$ final on OOD \texttt{PixPos} ($\text{SR}_{75} = 31.2\%$, $3/3$ seeds over baselines and $2/3$ over \texttt{NoCF}) and $\mathbf{0.480}$ final on Clean \texttt{PixPos}, while exposing clear representation--control decoupling across the remaining cells where \texttt{CALI-SV} leads Clean \texttt{PurePx} ($0.476 / 0.204$) and \texttt{LeWM-Wide} matches Seen-Dist \texttt{PixPos} ($0.597 / 0.515$) despite near-zero orientation $R^2$.
+
+% -----------------------------------------------------------------------------
+\subsection{2D \texttt{SCG-JEPA v8.1}: \texttt{P7*}$\times$\texttt{P8} $\rho_{\cZ}$ Audit, 4-View Factorial, and Fixed-Zoom $C_4$ Cross}
+\label{sec:exp-v81}
+% -----------------------------------------------------------------------------
+
+All three \texttt{v8.1} studies run across 3 seeds (\texttt{v81\_geom\_factorial\_and\_cross\_digest.json}, $4{,}177.6\text{ s}$).
+
+\paragraph{1. Empirical Slice Decomposition of the \texttt{P7*}$\times$\texttt{P8} Coarse-DOF Mismatch (Table~\ref{tab:rhoz}).}
+Decomposing paired Clean-to-OOD shift $\rho_{\cZ}$ on Suite~B2 held-out episodes supports our Section~\ref{sec:stage1-theory} diagnosis: in \texttt{SCG-v8-NoCF} (v7.5.2), the $20$ unbound coarse dimensions \texttt{20D\_coarse\_rem} suffer the largest per-dimension OOD shift ($0.757$, $\rho = 3.386$), whereas routing solely through \texttt{34D\_mu\_fov} cuts $\rho$ from $5.055 \to 2.832$ and raises OOD $b\text{Rot}$ from $-0.937 \to +0.108$ with \emph{zero retraining}. Adding Stage-1 \texttt{Coarse-CF} in \texttt{v8.0} halves full 64-D per-dimension shift ($0.632 \to 0.347$) and raises \texttt{42D\_mu\_fov} OOD $b\text{Rot}$ to $\mathbf{+0.566}$ lin / $\mathbf{+0.724}$ MLP. Note that Table~\ref{tab:rhoz} and Table~\ref{tab:v81-fact} run a separate MLP-probe and live-policy harness from Table~\ref{tab:v80-repr}/\ref{tab:v80-flow}, yielding small deterministic Ridge diffs ($\le 0.002$) but notable stochastic MLP-probe variance (e.g., \texttt{NoCF} OOD MLP $-0.449$ vs.\ $-0.123$, and \texttt{v8.0} 64-D OOD max coverage $0.526$ vs.\ $0.507$); accordingly, cross-arm conclusions rely primarily on deterministic linear Ridge probes rather than small MLP deltas.
+
+\begin{table}[t]
+\centering
+\caption{Zero-retraining \texttt{P7*}$\times$\texttt{P8} paired OOD shift $\rho_{\cZ}$ slice decomposition on Suite~B2 (3 seeds). Cutting unbound coarse dimensions in \texttt{SCG-v8-NoCF} rescues OOD $b\text{Rot}$ from $-0.937 \to +0.108$; Stage-1 \texttt{Coarse-CF} in \texttt{v8.0} halves coarse per-dim shift ($0.757 \to 0.349$).}
+\label{tab:rhoz}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Model & Slice & Dim & Paired OOD $\rho_{\cZ}$ & Per-Dim $\rho_{\cZ}$ & ID $b_{xy}$ / $b\text{Rot}$ Lin & OOD $b_{xy}$ / $b\text{Rot}$ Lin (MLP) \\
+\midrule
+\multirow{4}{*}{SCG-v8-NoCF}
+  & \texttt{64D\_full} & 64 & $5.055\pm.202$ & $.632\pm.025$ & $.928 / .389$ & $.705 / -.937\ (-.123)$ \\
+  & \texttt{20D\_coarse\_rem} & 20 & $3.386\pm.248$ & $\mathbf{.757\pm.055}$ & $.898 / .128$ & $.664 / -.135\ (-.930)$ \\
+  & \texttt{44D\_ego\_fov} & 44 & $3.752\pm.049$ & $.566\pm.007$ & $.926 / .397$ & $.795 / -.082\ (-.069)$ \\
+  & \texttt{34D\_mu\_fov} & 34 & $2.832\pm.171$ & $.486\pm.029$ & $.928 / .399$ & $.892 / \mathbf{+.108}\ (+.069)$ \\
+\midrule
+\multirow{3}{*}{SCG-JEPA-v8.0}
+  & \texttt{64D\_full} & 64 & $2.778\pm.374$ & $.347\pm.047$ & $.967 / .713$ & $.934 / .502\ (.680)$ \\
+  & \texttt{12D\_coarse\_rem} & 12 & $1.209\pm.258$ & $.349\pm.075$ & $.894 / .143$ & $.799 / .120\ (-.029)$ \\
+  & \texttt{42D\_mu\_fov} & 42 & $\mathbf{2.233\pm.156}$ & $\mathbf{.344\pm.024}$ & $.966 / .712$ & $\mathbf{.951 / .566\ (.724)}$ \\
+\midrule
+\multirow{2}{*}{SCG-JEPA-v8.1}
+  & \texttt{64D\_full} & 64 & $3.057\pm.514$ & $.382\pm.064$ & $\mathbf{.971 / .749}$ & $.945 / .396\ (.621)$ \\
+  & \texttt{42D\_mu\_fov} & 42 & $2.680\pm.542$ & $.413\pm.084$ & $.969 / \mathbf{.752}$ & $.945 / .409\ (.613)$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{2. 4-View Factorial Recolor $\times$ OOD-Background Study (Table~\ref{tab:v81-fact}).}
+Testing Official Push-T under four strictly paired deterministic factorial views---$v_{00}$ (original gray T + seen bg), $v_{10}$ (red recolored T \texttt{RGB=(188,100,80)} + seen bg), $v_{01}$ (gray T + unseen OOD bg), and $v_{11}$ (red T + unseen OOD bg)---shows that \textbf{SCG-JEPA-v8.1} cuts $h_{\mathrm{geom}}$ recolor drift $d_{10}$ by $4.7\times$ ($0.975 \to \mathbf{0.206}$; reflecting explicit recolor training vs.\ unaugmented v8.0), background drift $d_{01}$ by $2.7\times$ ($0.367 \to \mathbf{0.135}$), and factorial interaction $J$ by $3.0\times$ ($0.945 \to \mathbf{0.313}$, zero triangle-inequality violations), lifts $v_{00}$ ID to $\mathbf{0.749}$ lin / $\mathbf{0.899}$ MLP ($13.65^\circ$ MAE) and $v_{10}$ salience from $12.19 \to \mathbf{5.51\text{ px}}$, while regressing on 64-D OOD lin ($0.500 \to 0.396$) and 64-D OOD-bg live coverage ($0.507 / 0.277 \to 0.468 / 0.209$ max/final). Comparing downstream Flow DiT inputs carefully (reporting both \texttt{Max/Fin} raw coverage): at matched 64-D, v8.1 scores $0.155 / 0.053$ vs.\ v8.0 $0.140 / 0.062$ on $v_{10}$ (since 64-D still exposes appearance-bearing channels), at 42-D v8.1 rises to $0.406 / 0.155$ vs.\ $0.161 / 0.074$, and routing strictly through the compact \textbf{\texttt{18D-h\_geom} ($[\mu, h_{\mathrm{geom}}]$) policy} achieves $\mathbf{0.736 / 0.569}$ on $v_{00}$, $\mathbf{0.595 / 0.425}$ ($\text{SR}_{75}=13/48$, $\text{SR}_{95}=0/48$) on $v_{10}$ recolored T-blocks ($6.85\times$ v8.0 64-D's final coverage), and $\mathbf{0.652 / 0.516}$ on $v_{01}$ unseen OOD backgrounds. Simultaneously, $v_{11}$ exposes a physical identifiability boundary: recoloring the T-block red over red-saturated unseen OOD textures drives salience drift to $13.80\text{ px}$ and caps \texttt{18D-h\_geom} at $0.251$ max / $0.065$ final coverage.
+
+\begin{table}[t]
+\centering
+\caption{4-view factorial study on Official Push-T (3 seeds; $v_{10}$ recolors T-block to \texttt{RGB=(188,100,80)}; separate policy/probe harness from Table~\ref{tab:v80-flow}). We report \textbf{both Raw Max and Final coverage} (\texttt{Max/Fin}). At matched 64-D, \texttt{v8.1} slightly regresses on $v_{01}$ OOD-bg ($.468/.209$ vs.\ $.507/.277$); routing through \texttt{18D-h\_geom} recovers $\mathbf{.736/.569}$ Seen, $\mathbf{.595/.425}$ Recolored, and $\mathbf{.652/.516}$ OOD-bg, while exposing the $v_{11}$ red-on-red limit ($.251/.065$).}
+\label{tab:v81-fact}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+ & \multicolumn{4}{c}{$h_{\mathrm{geom}}$ Factorial Drift} & \multicolumn{1}{c}{ID $v_{00}$} & \multicolumn{4}{c}{Live \texttt{PixPos} Raw Max / Final Coverage (48 eps/cell)} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-6}\cmidrule(lr){7-10}
+Arm / Policy Input & $d_{10}$ & $d_{01}$ & $d_{11}$ & $J$ & Lin / MLP & $v_{00}$ Seen & $v_{10}$ Recolor & $v_{01}$ OOD-bg & $v_{11}$ Joint \\
+\midrule
+SCG-v8-NoCF (64-D) & $.973$ & $.443$ & $1.134$ & $.857$ & $.389 / .579$ & --- & --- & --- & --- \\
+SCG-JEPA-v8.0 (64-D) & $.975$ & $.367$ & $1.051$ & $.945$ & $.713 / .854$ & $.628 / .482$ & $.140 / .062$ & $.507 / .277$ & $.135 / .013$ \\
+SCG-JEPA-v8.0 (42-D) & --- & --- & --- & --- & $.712 / -$ & $.516 / .355$ & $.161 / .074$ & $.448 / .295$ & $.143 / \mathbf{.074}$ \\
+\midrule
+SCG-JEPA-v8.1 (64-D) & $\mathbf{.206}$ & $\mathbf{.135}$ & $\mathbf{.331}$ & $\mathbf{.313}$ & $\mathbf{.749 / .899}$ & $.653 / .466$ & $.155 / .053$ & $.468 / .209$ & $.098 / .009$ \\
+SCG-JEPA-v8.1 (42-D) & --- & --- & --- & --- & $.752 / -$ & $.568 / .430$ & $.406 / .155$ & $.513 / .345$ & $.171 / .055$ \\
+\textbf{SCG-JEPA-v8.1 (18-D $h_{\mathrm{geom}}$)} & --- & --- & --- & --- & $.657 / .864^*$ & $\mathbf{.736 / .569}$ & $\mathbf{.595 / .425}$ & $\mathbf{.652 / .516}$ & $\mathbf{.251} / .065$ \\
+\bottomrule
+\multicolumn{10}{@{}l}{\scriptsize $^*$ID $v_{00}$ probe values $.657 / .864$ are measured on the 16-D \texttt{h\_geom} head; live Flow DiT input concatenates $[\mu(2), h_{\mathrm{geom}}(16)]$.}
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{3. Zero-Tuning Cross-Shape Generalization on $C_4$-Symmetric Crosses (Table~\ref{tab:c4-cross}).}
+To test whether our architecture is over-specialized to T-blocks or per-dataset \texttt{zoom} tuning, we evaluate a $C_4$-symmetric cross under Seen and Unseen-OOD distractors with \textbf{zero hyperparameter edits} and a single fixed $\texttt{zoom} = 0.43$. Recall that retired Paper \#1 v6.9 collapsed completely on crosses ($R^2 = 0.017$). In Table~\ref{tab:c4-cross}, \texttt{LeWM-Wide} fails ($0.035/0.019$ ID, $-0.266$ OOD), \texttt{SCG-JEPA-v8.0} reaches $0.634/0.872$ ID, and \textbf{SCG-JEPA-v8.1} reaches $\mathbf{0.825 \pm 0.021}$ lin / $\mathbf{0.936 \pm 0.018}$ MLP ($\mathbf{3.13^\circ}$ mod $90^\circ$ MAE) ID and $0.698 / 0.785$ ($5.45^\circ$) OOD---while \texttt{SCG-v8.1-GeomOnly} (P9* disabled) slightly outperforms full v8.1 on OOD ($0.701/0.809$ vs.\ $0.698/0.785$), consistent with symmetry-order-agnostic recovery without a shape-specific $m=4$ harmonic filter and confirming that P9* is not required for $C_4$ transfer.
+
+\begin{table}[t]
+\centering
+\caption{Zero-tuning $C_4$-symmetric cross benchmark at fixed $\texttt{zoom}=0.43$ (3 seeds, raw unclipped $R^2$ on $(\cos 4\theta, \sin 4\theta)$ and MAE mod $90^\circ$). Retired v6.9 Cartan-$C_4$ collapsed to $0.017$ here; \texttt{SCG-JEPA-v8.1} and \texttt{GeomOnly} (without P9*) recover both ID and OOD orientation without shape-specific $m=4$ harmonics.}
+\label{tab:c4-cross}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+ & \multicolumn{4}{c}{In-Distribution (Seen Distractor)} & \multicolumn{4}{c}{Unseen-OOD Background} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Arm (Fixed $\texttt{zoom}=0.43$) & $b_{xy}$ & $\text{Rot}_4$ Lin & $\text{Rot}_4$ MLP & MAE ($\text{mod } 90^\circ$) & $b_{xy}$ & $\text{Rot}_4$ Lin & $\text{Rot}_4$ MLP & MAE ($\text{mod } 90^\circ$) \\
+\midrule
+LeWM-Wide & $.992\pm.002$ & $.035\pm.021$ & $.019\pm.018$ & $19.51\pm0.57^\circ$ & $.915\pm.032$ & $-.266\pm.239$ & $-.076\pm.020$ & $21.71\pm0.86^\circ$ \\
+SCG-JEPA-v8.0 & $\mathbf{.995\pm.001}$ & $.634\pm.036$ & $.872\pm.015$ & $6.53\pm0.77^\circ$ & $\mathbf{.983\pm.012}$ & $.364\pm.195$ & $.604\pm.189$ & $9.57\pm2.01^\circ$ \\
+SCG-v8.1-GeomOnly (No P9*) & $.993\pm.000$ & $.806\pm.028$ & $.921\pm.026$ & $3.36\pm0.42^\circ$ & $.978\pm.006$ & $\mathbf{.701\pm.031}$ & $\mathbf{.809\pm.029}$ & $\mathbf{5.23\pm0.38^\circ}$ \\
+\textbf{SCG-JEPA-v8.1} & $.994\pm.000$ & $\mathbf{.825\pm.021}$ & $\mathbf{.936\pm.018}$ & $\mathbf{3.13\pm0.24^\circ}$ & $.981\pm.003$ & $.698\pm.025$ & $.785\pm.044$ & $5.45\pm0.34^\circ$ \\
+\quad \texttt{h\_geom} (16-D) & $.012\pm.006$ & $.772\pm.011$ & $.915\pm.025$ & $3.37\pm0.31^\circ$ & $-.001\pm.007$ & $.646\pm.031$ & $.772\pm.056$ & $5.79\pm1.06^\circ$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{3D Perspective Manipulation on Custom-Collected \texttt{OGBench visual-cube-single-v0} (3 Seeds)}
+\label{sec:exp-3d}
+% -----------------------------------------------------------------------------
+
+\paragraph{Protocol, Exact Symmetry Physics, and 3D Development Evolution (v1 $\to$ v5).}
+We evaluate all four native $64\times 64$ 3D arms (\texttt{LeWM-Wide}, \texttt{CALI-SV}, \texttt{SCG-3D-NoGeom}, \texttt{SCG-JEPA-3D}) inside the official \texttt{OGBench visual-cube-single-v0} simulator (\texttt{ogbench 1.2.2}, \texttt{MuJoCo 3.3.7}, 5-D continuous UR5e actions) across two custom-collected suites: \textbf{Suite 3D-Clean} and \textbf{Suite 3D-Distracting + Unseen-OOD} (dynamic rotating geometric backgrounds composited via exact content-hashed Z-buffer segmentation masks). Because offline trajectories, $64\times 64$ resolution, and composited backgrounds are custom-collected, these results are \emph{not} directly comparable to published OGBench benchmark scores. Offline play data (\texttt{cube3d\_play\_openretract\_64\_tr500\_te80\_nt1.npz}) comprises $500$ training ($30{,}536$ frames, mean $61.1$ steps/ep) and $80$ held-out test episodes ($4{,}932$ frames, mean $61.6$ steps/ep) where each episode executes single-target pick-and-place followed by opening the gripper ($a_4 = -1.0$) and retracting the arm upward so goal observations show a grounded cube on the table ($z_{\mathrm{cube}} = 0.020\text{ m}$, $z_{\mathrm{eff}} = 0.216\text{ m}$; an Oracle-state HER Flow DiT ceiling verifies $96.7\% = 29/30$ live success across all 5 official tasks). \emph{Transparent v1 $\to$ v5 development disclosure}: prior to the 3-seed \texttt{v5} formal run reported below, four single-seed (Seed~0) development runs iterated on the 3D protocol: \texttt{v1} ($\texttt{zoom}=0.30$, $900+900$ steps, 2-target chained play: $0\%/10\%$ Dist/Clean SR), \texttt{v2} ($\texttt{zoom}=0.25$, $1350+850$: $13.3\%$ Clean), \texttt{v3} ($1550+800$, still 2-target chained play: $3.3\%/6.7\%$), and \texttt{v4} (switched to single-target open-retract play: Clean jumped to $33.3\%$ SCG / $70.0\%$ CALI-SV, while Distracting stayed $0\%$ across all arms due to a live Z-buffer goal/observation compositing bug); fixing that compositing alignment yielded \texttt{v5} (Seeds $0,1,2$, where Seed~0 overlaps with development). Because the OGBench cube is a uniform solid red cube with exact $C_4$ visual symmetry ($0^\circ$ vs.\ $90^\circ$ pixel $L_2$ difference $= 1.0$, vs.\ $241.1/233.6$ at $22.5^\circ/45^\circ$), whenever the conditional prior over the four visually equivalent $90^\circ$ rotations is symmetric (zero first conditional circular moment), Bayes-optimal single-frame $m=1$ yaw prediction achieves $R^2 = 0$; we report \emph{both} $C_4$-invariant \texttt{yaw4} $(\cos 4\psi, \sin 4\psi)$ and raw \texttt{yaw1} explicitly. Live closed-loop evaluation trains an identical HER goal-conditioned \texttt{DualBranchGCFlowDiT} ($4{,}500$ steps, zero hardcoded UR5e kinematics) on each frozen encoder and rolls out \textbf{90 live episodes per arm per regime} (all 5 official tasks \texttt{task1..5} $\times 6$ episodes $\times 3$ sequential seeds merged into \texttt{cube3d\_v5\_formal\_digest.json}, $2{,}133.7\text{ s}$; note the merged digest's top-level \texttt{protocol.seeds} header retained the first run's \texttt{[0]}, while every metric array contains all 3 seed entries \texttt{[s0, s1, s2]}). Note also that \texttt{SCG-3D-NoGeom} $\to$ \texttt{SCG-JEPA-3D} is a \textbf{package-level Stage-2 ablation} (jointly changing 1-step Sobel re-centering, 6-ch \texttt{m\_core} input, $16{+}24$ foveal split, spectral branch, and Stage-2 RNG stream consumption).
+
+\begin{table}[t]
+\centering
+\caption{3D representation probes on custom-collected \texttt{OGBench visual-cube-single-v0} ($64\times 64$, 3 seeds, zero pretraining; baselines are reduced-budget re-implementations without CF/spectral cues). \texttt{SCG-JEPA-3D} achieves positive 3D cube $C_4$ yaw recovery (ID \texttt{yaw4} $\mathbf{+0.304}$ lin [$12.17^\circ$ MAE] / $\mathbf{+0.495}$ MLP [$\mathbf{9.55^\circ}$ MLP MAE] on Distracting; $\mathbf{+0.278/+0.380}$ Clean; comparator means $\le -0.023$, note LeWM-Wide Seed~2 is $-0.016$) while cutting distractor leakage $\eta$ by $21\times$--$24\times$. Raw \texttt{yaw1} $\approx -0.03$ across all arms is consistent with $C_4$ cube symmetry.}
+\label{tab:3d-repr}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Suite 3D-Clean} & \multicolumn{6}{c}{Suite 3D-Distracting (+ Unseen-OOD)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-10}
+Arm & $b_{\mathrm{pos}}$ Lin/MLP & $\text{yaw}_4$ Lin/MLP (MLP MAE) & $\text{yaw}_1$ & $b_{\mathrm{pos}}$ Lin/MLP & $\text{yaw}_4$ Lin/MLP (MLP MAE) & $\eta$ Leak & $\text{sal}_{\mathrm{ID}} / \text{sal}_{\mathrm{OOD}}$ & OOD $b_{\mathrm{pos}}$ & OOD $\text{yaw}_4$ MLP \\
+\midrule
+LeWM-Wide & $.963 / .978$ & $-.044 / -.114\ (22.1^\circ)$ & $-.030$ & $.668 / .704$ & $-.028 / -.023\ (21.4^\circ)$ & $.496\pm.321$ & --- & $-.633$ & $-.024$ \\
+CALI-SV & $\mathbf{.974 / .988}$ & $-.026 / -.054\ (21.3^\circ)$ & $-.031$ & $\mathbf{.956 / .973}$ & $-.031 / -.034\ (21.8^\circ)$ & $.576\pm.032$ & --- & $-.142$ & $-.041$ \\
+SCG-3D-NoGeom & $.925 / .972$ & $-.027 / -.124\ (21.9^\circ)$ & $-.034$ & $.885 / .928$ & $-.026 / -.071\ (21.4^\circ)$ & $.025\pm.008$ & $3.59 / 13.58$ & $\mathbf{+.043}$ & $-.123$ \\
+\textbf{SCG-JEPA-3D} & $.928 / .971$ & $\mathbf{.278 / .380\ (12.3^\circ)}$ & $-.029$ & $.917 / .955$ & $\mathbf{.304 / .495\ (9.5^\circ)}$ & $\mathbf{.024\pm.005}$ & $\mathbf{2.30 / 13.11}$ & $-.031$ & $\mathbf{+.020}$ \\
+\quad \texttt{fov40} slice & $.624 / .695$ & $.273 / .386\ (12.3^\circ)$ & $-.021$ & $.502 / .560$ & $.300 / .448\ (10.3^\circ)$ & $.014\pm.006$ & --- & $-1.067$ & $\mathbf{+.041}$ \\
+\quad \texttt{h\_geom16} & $.347 / .441$ & $.225 / .306\ (13.6^\circ)$ & $-.017$ & $.382 / .425$ & $.260 / .365\ (11.6^\circ)$ & $.002\pm.002$ & --- & $-.119$ & $-.010$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Live 3D closed-loop manipulation on official \texttt{OGBench visual-cube-single-v0} across all 5 tasks (\textbf{90 episodes/arm/regime} = 5 tasks $\times$ 6 eps $\times$ 3 seeds, identical HER \texttt{DualBranchGCFlowDiT}). Under dynamic distractors, \textbf{SCG-JEPA-3D leads on all 3 index-matched seeds} ($\mathbf{50.0 \pm 5.8\%}$ SR $= 45/90$ vs.\ $35.6\%$ CALI-SV / NoGeom and $4.4\%$ LeWM-Wide). Honestly: \texttt{CALI-SV} leads Clean-only ($62.2\%$), and extreme 3D Unseen-OOD drops to $0\%$--$1.1\%$ across all arms.}
+\label{tab:3d-live}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Live 3D-Clean (90 eps/arm)} & \multicolumn{4}{c}{Live 3D-Distracting Seen (90 eps/arm)} & \multicolumn{2}{c}{Live 3D-Unseen-OOD} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}\cmidrule(lr){9-10}
+Arm & SR (\%) & Per-Seed (\%) & Min Dist & SR (\%) & Per-Seed (\%) & Min Dist & T1--T5 SR (\%) & SR (\%) & Min Dist \\
+\midrule
+LeWM-Wide & $43.3\pm 12.0$ & $[33, 40, 57]$ & $14.8\text{ cm}$ & $4.4\pm 7.7$ & $[0, 13, 0]$ & $24.5\text{ cm}$ & $[6,6,6,6,0]$ & $0.0\pm 0.0$ & $27.0\text{ cm}$ \\
+CALI-SV & $\mathbf{62.2\pm 6.9}$ & $[60, 57, 70]$ & $\mathbf{10.3\text{ cm}}$ & $35.6\pm 5.1$ & $[30, 40, 37]$ & $16.6\text{ cm}$ & $[11,44,56,33,33]$ & $0.0\pm 0.0$ & $27.1\text{ cm}$ \\
+SCG-3D-NoGeom & $37.8\pm 5.1$ & $[43, 37, 33]$ & $16.3\text{ cm}$ & $35.6\pm 6.9$ & $[43, 33, 30]$ & $16.9\text{ cm}$ & $[22,39,61,28,28]$ & $\mathbf{1.1\pm 1.9}$ & $26.1\text{ cm}$ \\
+\textbf{SCG-JEPA-3D} & $44.4\pm 5.1$ & $[40, 43, 50]$ & $14.7\text{ cm}$ & $\mathbf{50.0\pm 5.8}$ & $\mathbf{[47, 57, 47]}$ & $\mathbf{13.7\text{ cm}}$ & $\mathbf{[50,44,61,44,50]}$ & $0.0\pm 0.0$ & $27.1\text{ cm}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Tables~\ref{tab:3d-repr} and~\ref{tab:3d-live} reveal a sharp, internally consistent 3D narrative:
+\begin{enumerate}
+  \item \emph{Zero-Pretraining 3D Tiny-Object Orientation Recovery:} Even where global ViTs recover block position cleanly (e.g., \texttt{CALI-SV} $b_{\mathrm{pos}} = 0.956$--$0.974$, \texttt{LeWM-Wide} Clean $0.963$, \texttt{SCG-3D-NoGeom} $0.885$--$0.925$), \texttt{LeWM-Wide}, \texttt{CALI-SV}, and \texttt{SCG-3D-NoGeom} all collapse to chance on $C_4$ block yaw (3-seed means $\le -0.023$, $21.3^\circ$--$22.1^\circ$ MLP MAE). The \texttt{SCG-JEPA-3D} Stage-2 package lifts Distracting \texttt{yaw4} to $\mathbf{0.304 \pm 0.014}$ lin ($12.17^\circ$ MAE) / $\mathbf{0.495 \pm 0.031}$ MLP ($\mathbf{9.55^\circ}$ MLP MAE, \texttt{yaw\_mod90} $0.198/0.291$) and Clean \texttt{yaw4} to $\mathbf{0.278/0.380}$ ($12.31^\circ$ MLP MAE; Seeds 1--2: $9.9^\circ$--$10.7^\circ$), while keeping $\eta$ distractor leakage $21\times$--$24\times$ lower than unaugmented global baselines ($0.024$ vs.\ $0.496$--$0.576$).
+  \item \emph{3/3 Index-Matched Lead in Live Dynamic 3D Manipulation (Descriptive, $n=3$):} Under distracting backgrounds, unaugmented \texttt{LeWM-Wide} collapses to $4.4\%$ SR, \texttt{CALI-SV} and \texttt{SCG-3D-NoGeom} tie at $35.6\%$, and \textbf{SCG-JEPA-3D} reaches $\mathbf{50.0 \pm 5.8\%}$ SR ($45/90$ episodes, $13.7\text{ cm}$ min dist, ahead in 3/3 index-matched seeds and balancing $44\%$--$61\%$ across all five tasks), yielding a $+14.4\text{ pp}$ package-level gain over \texttt{SCG-3D-NoGeom}.
+  \item \emph{Honest Clean \& Extreme-OOD Boundaries:} On Clean-only 3D manipulation, \texttt{CALI-SV} leads at $62.2\%$ ($10.3\text{ cm}$) over \texttt{SCG-JEPA-3D} ($44.4\%$, $14.7\text{ cm}$) because \texttt{CALI-SV} devotes all 64 dimensions directly to clean global dynamics ($\text{epos} = 0.991$ vs.\ $0.880$) without splitting capacity into a 2-stage coarse/foveal pipeline (note also that \texttt{SCG-JEPA-3D}'s Clean mean $44.4\%$ lies slightly below its Distracting mean $50.0\%$, with Clean Seed~0 at $40.0\%$ despite higher locator error $16.07\text{ px}$). Under extreme 3D Unseen-OOD patterns, live SR drops to $0.0\%$--$1.1\%$ across all arms (OOD $b_{\mathrm{pos}} \le 0.043$; driven by Stage-1B locator drift $13.11\text{ px}$ in SCG models and unmasked global-ViT shift in \texttt{CALI-SV}/\texttt{LeWM-Wide}), isolating Stage-1B 3D OOD generalization as the next clear bottleneck.
+\end{enumerate}
+
+% -----------------------------------------------------------------------------
+\subsection{Evolution Summary (v6.9 $\to$ v8.2) and Unmodified \texttt{open\_solved\_jepa} Rerun}
+\label{sec:exp-comp}
+% -----------------------------------------------------------------------------
+
+Table~\ref{tab:evolution} traces the multi-generation trajectory from v6.9 handcrafted Cartan-$C_4$ stress tests ($n=3$ seeds: \texttt{lerobot/pusht\_image} $160$ train / $46$ test eps plus synthetic monochrome and $C_4$-cross probes; digests listed in Appendix~\ref{app:repro}) through \texttt{v7.5.2}, \texttt{v8.0}, \texttt{v8.1}, and \texttt{v8.2-3D}. For completeness, we also record an unmodified RX~9070 rerun of the third-party reproduction \texttt{vanwayplus/open\_solved\_jepa} \citep{vanwayplus2026opensolvedjepa} (\texttt{bimanual\_handoff.py}, 28 demos, 750 steps, 30 test episodes): upstream JSON reports $40\%$ Clean / $30\%$ Mid-Air / $0\%$ Clutter, whereas our local RX~9070 rerun observed $10\%$ Clean / $0\%$ Mid-Air / $0\%$ Clutter; because the Clean baseline itself did not reproduce upstream on our hardware stack, we report these figures strictly as an observed local rerun without drawing conclusions about the third-party repository.
+
+\begin{table}[t]
+\centering
+\caption{Multi-generation progression from retired handcrafted v6.9 Cartan-$C_4$ to harmonic-free \textbf{SCG-JEPA v8.2} (all 3-seed means; matched 64-D and compact \texttt{18D-$h_{\mathrm{geom}}$} live columns separated explicitly to avoid conflating policy inputs).}
+\label{tab:evolution}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Version & Harmonics/$C_4$ & Mono OOD Lin & Off.\ Dist ID / OOD Lin & $C_4$ Cross OOD MLP & Live 2D OOD (64-D Max/Fin) & Live 2D OOD (18-D) & Live 3D Dist SR \\
+\midrule
+v6.9 \texttt{Split-Cartan-SE2} & Handcrafted & $.432$ & $.090$ / $-.051$ & $.017$ (ID) & $.102$ (Seen, SmoothL1) & --- & --- \\
+v7.5.2 \texttt{SCG-Full} & None & $.829$ & $.389$ / $-.936$ & --- & $.138$ (\texttt{SmoothL1}) & --- & --- \\
+v8.0 \texttt{SCG-JEPA-v8.0} & None & $\mathbf{.945}$ & $.713$ / $\mathbf{.500}$ & $.604$ & $\mathbf{.526 / .308}$ ($.507/.277^*$) & --- & --- \\
+v8.1 \texttt{SCG-JEPA-v8.1} & None & --- & $\mathbf{.749}$ / $.396$ & $\mathbf{.785}$ ($.809$ NoP9) & $.468 / .209^*$ & $\mathbf{.652 / .516}$ & --- \\
+\textbf{v8.2-3D \texttt{SCG-JEPA-3D}} & \textbf{None (0 $T_\alpha$)} & --- & --- & --- & --- & --- & $\mathbf{50.0\%}$ (vs.\ $35.6\%/4.4\%$) \\
+\bottomrule
+\multicolumn{8}{@{}l}{\scriptsize $^*$Evaluated in the v8.1 factorial policy harness (Table~\ref{tab:v81-fact}); at matched 64-D, v8.1 regresses relative to v8.0 on OOD-bg while 18-D $h_{\mathrm{geom}}$ improves.}
+\end{tabular}%
+}
+\end{table}
+
+% =============================================================================
+\section{Honest Limitations, Open Boundaries, and Theoretical Outlook}
+\label{sec:limitations}
+% =============================================================================
+
+\begin{enumerate}
+  \item \emph{Clean-Only Ego-Precision Tradeoff:} Without distractors, single-stage \texttt{CALI-SV} devotes 100\% of its $64$-D capacity to global dynamics + $\Delta z$-ID, leading Clean \texttt{PurePx} Push-T ($0.476$ vs.\ $0.378$) and Clean 3D manipulation ($62.2\%$ vs.\ $44.4\%$). Improving Stage-1B 3D locator stability on texture-sparse clean scenes (eliminating Seed~0's $16.1\text{ px}$ outlier) is a direct avenue to close this gap.
+  \item \emph{Simultaneous Recolor + Unseen Background (\texttt{v11}) and Extreme 3D Unseen-OOD:} While \texttt{v8.1} substantially improves foreground-recolored pushing ($v_{10}$: $0.595$ max / $0.425$ final on \texttt{18D-h\_geom}, $\text{SR}_{95}=0/48$) and unseen-background pushing ($v_{01}$: $0.652$) individually, combining a red-recolored T-block with red-saturated unseen OOD backgrounds ($v_{11}$) remains fundamentally ambiguous for a single-frame local salience map ($0.251$). Analogously, 3D \texttt{HybridSpatialLocator16} achieves $2.30\text{ px}$ on Seen distractors yet drifts to $13.11\text{ px}$ on extreme Unseen-OOD 3D backgrounds (dropping live 3D OOD control to $0\%$), showing that single-frame OOD object discovery in 3D perspective remains open.
+  \item \emph{Single-Object Assumption, Static Goal Stencil, \& $180^\circ$ Gate False-Admit:} Both 2D \texttt{LocalPatchSalience24} and 3D \texttt{HybridSpatialLocator16} track one dominant manipulable object; in Official Push-T, the overlapping static green goal-T stencil disrupts the isolated 2-DOF \texttt{eq\_head} ($-0.682$) while P9*'s overall gain over \texttt{NoP9} remains modest; and CPU Test~13 explicitly documents that the cross-lag stationary gate false-admits exact $180^\circ$ symmetric flips ($w_{\mathrm{still}} = 1.00$).
+  \item \emph{Sample Size, Development Overlap, \& Baseline Asymmetry:} All empirical benchmarks in Paper \#2 use $n=3$ seeds (no formal significance tests), include Seed~0 and the single \texttt{unseen\_ood\_distract} pattern used during development, and compare against reduced-budget re-implementations of \texttt{LeWM-Wide} and \texttt{CALI-SV} trained without CF augmentations or fixed edge/spectral cues. Closing these gaps requires strictly held-out evaluation seeds, newly locked OOD distributions, and matched-budget augmented baselines.
+  \item \emph{Full Non-Abelian $SO(3)$ Equivariance \& Articulated Motion Outlook:} Our 3D spectral branch recovers perspective cube yaw modulo $C_4$ without 2D rotation $T_\alpha$. Extending orbit-tube synchronization (Theorem~\ref{thm:p9star}) to full 6-DOF non-Abelian $SO(3)$ pose requires upgrading the 2-D vector $g$ to a matrix-valued orthonormal frame $G: \cC \to \R^{3\times 3}$ with right-calibrated Haar reference $U_* = \int_{SO(3)} \Psi^\top G(T_\Psi(c^*))\,d\mu_{\mathrm{Haar}}(\Psi)$ (so right-invariance $\Psi = Q R_i$ yields exact non-Abelian cancellation $R_i U_* = \E_Q[Q^\top G(T_Q(T_{R_i}(c^*)))]$). Validating this $SO(3)$ matrix-frame extension on multi-body and articulated 3D character controllers remains an open empirical direction.
+\end{enumerate}
+
+\bibliographystyle{plainnat}
+\bibliography{refs_paper2}
+
+% =============================================================================
+\appendix
+\section{Auxiliary Orientation Propositions and Exact Push-T Centroids}
+\label{app:orientation}
+% =============================================================================
+
+For completeness, we collect the four auxiliary propositions referenced in Sections~\ref{sec:theory} and~\ref{sec:exp-v80} \citep{crespo2010complex,singer2011angular,bardes2022vicreg}. Let $\theta \sim \mathcal{U}[0, 2\pi)$ and $u_k(\theta) = (\cos k\theta, \sin k\theta)^\top$ under $\theta' = \theta + a \pmod{2\pi}$.
+
+\begin{proposition}[Two Distinct Failures of Orientation Recovery (Prop.~1)]
+\label{prop:app-orbit}
+$z_{\mathrm{even}} = \sqrt{2}(u_2, u_4, \dots, u_{64})$ has exact $C_Z = I$ and exact dynamics, yet every decoder has population MSE $\ge 1$ on $u_1(\theta)$. $z_{23} = \sqrt{2}(u_2, u_3)$ likewise has $C_Z = I$ and determines $u_1(\theta) = u_3\overline{u_2}$ exactly, yet every affine probe has $R^2 = 0$.
+\end{proposition}
+\begin{proof}
+Distinct harmonics are orthonormal ($C_Z = I$). Since $z_{\mathrm{even}}(\theta+\pi)=z_{\mathrm{even}}(\theta)$ while $u_1(\theta+\pi)=-u_1(\theta)$, averaging squared error gives $1+\norm{v}_2^2 \ge 1$. For $z_{23}$, all components are orthogonal to $u_1$, forcing optimal affine prediction $0$.
+\end{proof}
+
+\begin{proposition}[Complex-Moment Direction up to Fixed Phase (Prop.~2)]
+\label{prop:app-mask-phase}
+For $X = x + iy$ drawn from a nonnegative mask with $c = \E[X]$, $s^2 = \E[\abs{X - c}^2] > 0$, $m_k = \E[((X-c)/s)^k]$, and $m_2 m_3 \neq 0$, $q(X) = \frac{m_3\overline{m_2}}{\abs{m_3\overline{m_2}}}$ satisfies $q(b + re^{i\theta}X) = e^{i\theta} q(X)$ for any similarity ($r>0$).
+\end{proposition}
+\begin{proof}
+Centering cancels $b$ and rescales by $rs$, giving $m_k' = e^{ik\theta} m_k$ and $m_3'\overline{m_2'} = e^{i\theta} m_3\overline{m_2}$.
+\end{proof}
+
+\begin{proposition}[Relative-Rotation Graph Synchronization (Prop.~3)]
+\label{prop:app-relrot}
+On a connected undirected graph of $n \ge 2$ views with offsets $\alpha_{ij} = \theta_j - \theta_i$, Laplacian spectral gap $\lambda_2 > 0$, $\frac{1}{n}\sum_i \abs{g_i}^2 = 1$, and edge energy $E_G = \sum_{(i,j)}\abs{g_j - e^{i\alpha_{ij}} g_i}^2$, $\min_\beta \frac{1}{n}\sum_i \abs{g_i - e^{i(\theta_i+\beta)}}^2 \le \frac{2E_G}{n\lambda_2}$.
+\end{proposition}
+\begin{proof}
+With $w_i = e^{-i\theta_i}g_i$ and $m = \frac{1}{n}\sum_i w_i$, Rayleigh's bound gives $n(1-\abs{m}^2) \le E_G/\lambda_2$, and $2(1-\abs{m}) \le 2(1-\abs{m}^2)$.
+\end{proof}
+
+\begin{proposition}[Paired-View Error Budget (Prop.~4)]
+\label{prop:app-budget}
+For paired views $(x_A, x_B)$ with common $y = u_1(\theta)$, teacher $t_A$, readout $g$, RMS errors $\delta = \norm{t_A - y}_2$, $\epsilon = \norm{g(x_A) - t_A}_2$, $\rho = \norm{g(x_B) - g(x_A)}_2$, and $v_{\min} = \min_{j=1,2}\Var(y_j) > 0$, $\overline{R}^2_B \ge 1 - \frac{(\delta + \epsilon + \rho)^2}{2 v_{\min}}$.
+\end{proposition}
+\begin{proof}
+Minkowski gives $\norm{g(x_B)-y}_2 \le \rho+\epsilon+\delta$; lower-bounding both coordinate variances by $v_{\min}$ yields the bound.
+\end{proof}
+
+\paragraph{Exact Push-T Area Centroids and Spatial Variances.}
+Official Push-T ($512^2$ canvas; bar $[-60,60]\times[0,30]$, stem $[-15,15]\times[30,120]$): $c = i\frac{285}{7} \equiv 7.634\text{ px}$ in $96^2$, normalized variance $\sigma_{\mathrm{off}}^2 = 1931.64 / 256^2 = 0.0295$. Monochrome Push-T (bar $[-96,96]\times[0,48]$, stem $[-24,24]\times[-144,0]$): $c = -i\frac{120}{7} \equiv -3.214\text{ px}$ in $96^2$, $\sigma_{\mathrm{mono}}^2 = 4944.91 / 256^2 = 0.0755$.
+
+% =============================================================================
+\section{Selected Rounded Per-Seed Breakdown (Seeds 0, 1, 2)}
+\label{app:perseed}
+% =============================================================================
+
+Tables~\ref{tab:app-v80}, \ref{tab:app-v81}, and~\ref{tab:app-3d} report selected key per-seed values (rounded to 3 decimals) directly from \texttt{v80\_formal\_3seeds\_digest.json}, \texttt{v81\_geom\_factorial\_and\_cross\_digest.json}, and \texttt{cube3d\_v5\_formal\_digest.json}.
+
+\begin{table}[h]
+\centering
+\caption{Per-seed breakdown of 2D \textbf{SCG-JEPA v8.0} (Seeds 0/1/2).}
+\label{tab:app-v80}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Arm & Mono ID/OOD Lin & Off.\ Dist ID/OOD Lin & Live \texttt{PixPos} Seen & Live \texttt{PixPos} OOD \\
+\midrule
+LeWM-Wide & $[-.007,-.013,.121] / [-.475,-.797,-.448]$ & $[.125,.077,.086] / [-.500,-.961,-1.340]$ & $[.666,.600,.526]$ & $[.281,.522,.273]$ \\
+CALI-SV & $[-.020,-.034,-.002] / [-.334,-.157,-.337]$ & $[.095,.079,.020] / [-1.905,-5.936,-.768]$ & $[.563,.461,.646]$ & $[.373,.157,.314]$ \\
+SCG-v8-NoCF & $[.895,.904,.909] / [.853,.825,.880]$ & $[.433,.338,.396] / [-1.268,-.603,-.938]$ & $[.534,.630,.582]$ & $[.381,.448,.456]$ \\
+SCG-v8-NoP9 & $[.969,.957,.955] / [.951,.888,.940]$ & $[.682,.623,.744] / [.487,.423,.415]$ & $[.465,.750,.771]$ & $[.399,.513,.343]$ \\
+\textbf{SCG-JEPA-v8.0} & $[.976,.964,.960] / [.963,.920,.950]$ & $[.710,.665,.764] / [.572,.462,.466]$ & $[.538,.724,.552]$ & $[.553,.631,.394]$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Per-seed breakdown of 2D \textbf{SCG-JEPA v8.1} factorial live control (\texttt{18D-$h_{\mathrm{geom}}$}) and fixed-\texttt{zoom=0.43} $C_4$ cross (Seeds 0/1/2).}
+\label{tab:app-v81}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Study / Arm & Metric A [s0, s1, s2] & Metric B [s0, s1, s2] & Metric C [s0, s1, s2] & Metric D [s0, s1, s2] \\
+\midrule
+Factorial v8.1 (\texttt{18D}) & $v_{00}: [.734,.707,.766]$ & $v_{10}: [.565,.635,.585]$ & $v_{01}: [.620,.658,.676]$ & $v_{11}: [.273,.313,.166]$ \\
+$C_4$ LeWM-Wide & ID Lin $[.018,.028,.058]$ & ID MLP $[.025,-.002,.033]$ & OOD Lin $[-.522,-.049,-.227]$ & OOD MLP $[-.054,-.086,-.090]$ \\
+$C_4$ SCG-JEPA-v8.0 & ID Lin $[.662,.594,.648]$ & ID MLP $[.881,.855,.880]$ & OOD Lin $[.402,.152,.537]$ & OOD MLP $[.689,.388,.736]$ \\
+$C_4$ v8.1-GeomOnly & ID Lin $[.832,.776,.810]$ & ID MLP $[.944,.892,.926]$ & OOD Lin $[.734,.673,.696]$ & OOD MLP $[.842,.794,.791]$ \\
+\textbf{$C_4$ SCG-JEPA-v8.1} & ID Lin $[.847,.804,.824]$ & ID MLP $[.951,.916,.940]$ & OOD Lin $[.723,.697,.673]$ & OOD MLP $[.824,.792,.738]$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Per-seed breakdown of 3D \textbf{SCG-JEPA-3D} on official \texttt{OGBench visual-cube-single-v0} (Seeds 0/1/2).}
+\label{tab:app-3d}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Arm & Clean $\text{yaw}_4$ Lin / MLP & Clean Live SR (\%) & Dist ID $\text{yaw}_4$ Lin / MLP & Dist Live SR (\%) \\
+\midrule
+LeWM-Wide & $[-.048,-.043,-.040] / [-.107,-.122,-.113]$ & $[33.3, 40.0, 56.7]$ & $[-.032,-.030,-.024] / [-.025,-.027,-.016]$ & $[0.0, 13.3, 0.0]$ \\
+CALI-SV & $[-.030,-.022,-.027] / [-.075,-.033,-.055]$ & $[60.0, 56.7, 70.0]$ & $[-.031,-.032,-.029] / [-.040,-.027,-.034]$ & $[30.0, 40.0, 36.7]$ \\
+SCG-3D-NoGeom & $[-.029,-.021,-.032] / [-.103,-.124,-.146]$ & $[43.3, 36.7, 33.3]$ & $[-.020,-.024,-.033] / [-.061,-.068,-.085]$ & $[43.3, 33.3, 30.0]$ \\
+\textbf{SCG-JEPA-3D} & $[.171,.361,.303] / [.190,.492,.458]$ & $[40.0, 43.3, 50.0]$ & $[.321,.297,.295] / [.530,.487,.469]$ & $[46.7, 56.7, 46.7]$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% =============================================================================
+\section{Reproducibility Manifest}
+\label{app:repro}
+% =============================================================================
+
+\begin{itemize}
+  \item \textbf{Hardware \& Runtimes:} Single AMD Radeon RX~9070 (Windows ROCm PyTorch, \texttt{bfloat16} AMP). Formal 3-seed GPU wall times: \texttt{v7.5.2} $= 4{,}195.0\text{ s}$; \texttt{v8.0} $= 7{,}147.0\text{ s}$ (per-seed train: LeWM-Wide $85$--$87\text{ s}$, CALI-SV $60$--$65\text{ s}$, SCG-v8.0 $163$--$167\text{ s}$); \texttt{v8.1} $= 4{,}177.6\text{ s}$ (v8.1 train $195$--$196\text{ s}$); \texttt{3D OGBench} $= 2{,}133.7\text{ s}$ (per-seed train: LeWM-Wide $40\text{ s}$, CALI-SV $32$--$33\text{ s}$, SCG-3D-NoGeom $112$--$114\text{ s}$, SCG-JEPA-3D $115\text{ s}$).
+  \item \textbf{Simulator \& Environment Versions:} 2D Monochrome uses an isolated \texttt{pymunk 7.4} subprocess; official 2D live Push-T asserts \texttt{pymunk 6.11.x} with \texttt{gym\_pusht/PushT-v0}; 3D experiments run official \texttt{ogbench 1.2.2} + \texttt{MuJoCo 3.3.7} (\texttt{visual-cube-single-v0}).
+  \item \textbf{Verified Artifact Paths \& Dependencies:}
+    (1) CPU tests (19/19): \texttt{paper2/\allowbreak test\_theory\_\allowbreak invariants.py} (T1--T13), \texttt{paper3\_control/\allowbreak test\_v80\_\allowbreak invariants.py} (T14--T16), \texttt{paper3\_control/\allowbreak test\_v81\_\allowbreak geom\_invariants.py} (T17--T19).
+    (2) 2D core, shared dependencies \& digests: \texttt{paper2/\allowbreak scg\_v75\_core.py}, \texttt{paper3\_control/\allowbreak scg\_v80\_core.py}, \texttt{paper3\_control/\allowbreak scg\_v81\_geom\_core.py}, \texttt{scratch/\allowbreak exp\_v70\_general\_vit\_benchmark.py}, \texttt{scratch/\allowbreak ext\_pkgs/}, \texttt{paper3\_control/\allowbreak results/\allowbreak v80\_formal\_\allowbreak 3seeds\_digest.json}, \texttt{paper3\_control/\allowbreak results/\allowbreak v81\_geom\_\allowbreak factorial\_and\_\allowbreak cross\_digest.json}, plus v6.9 stress-test digests \texttt{scratch/\allowbreak ext\_official\_pusht\_v69\_3seeds\_digest.json}, \texttt{scratch/\allowbreak ext\_pusht\_v69\_stage2\_3seeds\_digest.json}, and \texttt{scratch/\allowbreak ext\_pusht\_v69\_gen\_stress\_3seeds.json}.
+    (3) 3D core \& digests: \texttt{paper3\_cube3d/\allowbreak cube3d\_data.py}, \texttt{paper3\_cube3d/\allowbreak scg\_cube3d\_core.py}, \texttt{paper3\_cube3d/\allowbreak exp\_cube3d\_\allowbreak benchmark.py}, \texttt{paper3\_cube3d/\allowbreak results/\allowbreak cube3d\_v5\_\allowbreak formal\_digest.json} (and Seed-0 development archive \texttt{cube3d\_benchmark.json}, \texttt{cube3d\_v2\_benchmark.json}, \texttt{cube3d\_v3\_formal.json}, \texttt{cube3d\_v4\_formal.json}).
+\end{itemize}
+
+\end{document}

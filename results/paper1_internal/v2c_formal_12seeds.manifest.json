@@ -1,0 +1,308 @@
+{
+  "experiment": "V2c_equal_param_linnov_and_hard_halt_graph",
+  "run_mode": "formal",
+  "run_tag": "formal_v2c_confirmatory_20261215",
+  "script_sha256": "9e8d013e481a019bd8bb0aa45c53d85227da587eda5fb4af45b2d61cd26f7fa9",
+  "seeds": 12,
+  "enc_steps": 650,
+  "dyn_steps": 600,
+  "qm_steps": 1500,
+  "n_test_eps": 64,
+  "planner_config": {
+    "H_plan": 10,
+    "N_cand": 64,
+    "cem_iters": 2,
+    "n_elite": 10,
+    "subgoal_dist": 8.5,
+    "conformal_q_traj": 0.99,
+    "conformal_margin": 1.05,
+    "graph_type": "2nd_order_debruijn_line_graph",
+    "graph_nodes": 900
+  },
+  "v2c1_variants": [
+    "Mono-Base",
+    "Split-NoInnov",
+    "Split-Innov",
+    "Split-Innov-ActShuffle",
+    "Split-Innov-ZeroAct"
+  ],
+  "v2c2_planners": [
+    "CEM-NoBar",
+    "CEM-SoftAdd",
+    "CEM-HardHALT",
+    "GraphSubgoal-NoBar",
+    "GraphSubgoal-HardHALT"
+  ],
+  "families": {
+    "v2c1_m8": [
+      "R1_SplitNoInnov_vs_MonoBase_r2_block_mlp",
+      "R2_SplitInnov_vs_MonoBase_r2_block_mlp",
+      "R3_SplitInnov_vs_SplitNoInnov_r2_block_lin",
+      "R4_SplitInnov_vs_SplitNoInnov_rmse_kstep",
+      "R5_SplitInnov_vs_ActShuffle_r2_block_lin",
+      "R6_SplitInnov_vs_ActShuffle_rmse_kstep",
+      "R7_SplitInnov_vs_ZeroAct_r2_block_lin",
+      "R8_SplitInnov_vs_ZeroAct_rmse_kstep"
+    ],
+    "v2c2_m8": [
+      "P1_CEMHardHALT_vs_CEMNoBar_detour",
+      "P2_CEMHardHALT_vs_CEMSoftAdd_detour",
+      "P3_GraphNoBar_vs_CEMNoBar_detour",
+      "P4_GraphHardHALT_vs_CEMNoBar_detour",
+      "P5_GraphHardHALT_vs_CEMSoftAdd_detour",
+      "P6_GraphHardHALT_vs_GraphNoBar_detour",
+      "P7_GraphHardHALT_vs_CEMNoBar_mean",
+      "P8_GraphHardHALT_vs_CEMNoBar_wall_hit"
+    ],
+    "test": "Two-sided exact paired sign-flip + Holm-Bonferroni (alpha < 0.01)"
+  },
+  "seed_manifest": {
+    "namespace": "formal_v2c_confirmatory_20261215",
+    "n_seeds": 12,
+    "streams_per_seed": 15,
+    "total_unique_streams": 180,
+    "collisions": 0,
+    "seeds": [
+      {
+        "seed_id": 0,
+        "streams": {
+          "tr_data": 1402522467,
+          "val_data": 396339332,
+          "test_traj": 674015062,
+          "test_pairs": 1543894061,
+          "val_panel": 1801716023,
+          "test_panel": 1500788121,
+          "oracle_test_plan": 1963782165,
+          "init_Mono-Base": 2057431455,
+          "init_Split-NoInnov": 1040129991,
+          "init_Split-Innov": 568390199,
+          "init_Split-Innov-ActShuffle": 283195111,
+          "init_Split-Innov-ZeroAct": 711562175,
+          "calibrator_bank": 224953900,
+          "latent_graph_fps": 1044068391,
+          "eval_plan_shared": 682868472
+        }
+      },
+      {
+        "seed_id": 1,
+        "streams": {
+          "tr_data": 392062443,
+          "val_data": 844281738,
+          "test_traj": 53708850,
+          "test_pairs": 1378114558,
+          "val_panel": 1147950441,
+          "test_panel": 1139765972,
+          "oracle_test_plan": 701415230,
+          "init_Mono-Base": 492395037,
+          "init_Split-NoInnov": 666842105,
+          "init_Split-Innov": 689888764,
+          "init_Split-Innov-ActShuffle": 1754559125,
+          "init_Split-Innov-ZeroAct": 547962069,
+          "calibrator_bank": 1780655910,
+          "latent_graph_fps": 371079468,
+          "eval_plan_shared": 1734036950
+        }
+      },
+      {
+        "seed_id": 2,
+        "streams": {
+          "tr_data": 1002025842,
+          "val_data": 165131760,
+          "test_traj": 1518959693,
+          "test_pairs": 253126613,
+          "val_panel": 2138221279,
+          "test_panel": 1978076207,
+          "oracle_test_plan": 1884799009,
+          "init_Mono-Base": 1307788932,
+          "init_Split-NoInnov": 1644248973,
+          "init_Split-Innov": 859425091,
+          "init_Split-Innov-ActShuffle": 737534075,
+          "init_Split-Innov-ZeroAct": 1522929125,
+          "calibrator_bank": 867392311,
+          "latent_graph_fps": 1696938585,
+          "eval_plan_shared": 741970495
+        }
+      },
+      {
+        "seed_id": 3,
+        "streams": {
+          "tr_data": 1521491685,
+          "val_data": 1779325436,
+          "test_traj": 95080326,
+          "test_pairs": 110299371,
+          "val_panel": 457627608,
+          "test_panel": 1893267996,
+          "oracle_test_plan": 1887145905,
+          "init_Mono-Base": 85882799,
+          "init_Split-NoInnov": 2084517869,
+          "init_Split-Innov": 2025987991,
+          "init_Split-Innov-ActShuffle": 1401931788,
+          "init_Split-Innov-ZeroAct": 115208482,
+          "calibrator_bank": 626508000,
+          "latent_graph_fps": 1992376498,
+          "eval_plan_shared": 1993508816
+        }
+      },
+      {
+        "seed_id": 4,
+        "streams": {
+          "tr_data": 1241988087,
+          "val_data": 530208846,
+          "test_traj": 805451099,
+          "test_pairs": 883267587,
+          "val_panel": 789485325,
+          "test_panel": 141438909,
+          "oracle_test_plan": 1766970830,
+          "init_Mono-Base": 1174376959,
+          "init_Split-NoInnov": 1990777315,
+          "init_Split-Innov": 1037737384,
+          "init_Split-Innov-ActShuffle": 1601834289,
+          "init_Split-Innov-ZeroAct": 2088001877,
+          "calibrator_bank": 708541020,
+          "latent_graph_fps": 1883876413,
+          "eval_plan_shared": 1533702227
+        }
+      },
+      {
+        "seed_id": 5,
+        "streams": {
+          "tr_data": 1587168052,
+          "val_data": 831795732,
+          "test_traj": 1719663779,
+          "test_pairs": 1199619017,
+          "val_panel": 486389799,
+          "test_panel": 8356566,
+          "oracle_test_plan": 1731521804,
+          "init_Mono-Base": 42850798,
+          "init_Split-NoInnov": 1334520482,
+          "init_Split-Innov": 358054329,
+          "init_Split-Innov-ActShuffle": 1857010129,
+          "init_Split-Innov-ZeroAct": 1467119601,
+          "calibrator_bank": 1877037908,
+          "latent_graph_fps": 1439296608,
+          "eval_plan_shared": 1335629337
+        }
+      },
+      {
+        "seed_id": 6,
+        "streams": {
+          "tr_data": 1733443600,
+          "val_data": 1808748871,
+          "test_traj": 1192216892,
+          "test_pairs": 516023227,
+          "val_panel": 1108076984,
+          "test_panel": 1040342052,
+          "oracle_test_plan": 450987063,
+          "init_Mono-Base": 1612138010,
+          "init_Split-NoInnov": 999419147,
+          "init_Split-Innov": 982985421,
+          "init_Split-Innov-ActShuffle": 1591812136,
+          "init_Split-Innov-ZeroAct": 26611453,
+          "calibrator_bank": 798272983,
+          "latent_graph_fps": 2008525397,
+          "eval_plan_shared": 642161263
+        }
+      },
+      {
+        "seed_id": 7,
+        "streams": {
+          "tr_data": 2128558162,
+          "val_data": 514268924,
+          "test_traj": 1457070009,
+          "test_pairs": 1715826171,
+          "val_panel": 96835803,
+          "test_panel": 1906114709,
+          "oracle_test_plan": 617330571,
+          "init_Mono-Base": 631699477,
+          "init_Split-NoInnov": 1336405890,
+          "init_Split-Innov": 370204317,
+          "init_Split-Innov-ActShuffle": 850820322,
+          "init_Split-Innov-ZeroAct": 29044024,
+          "calibrator_bank": 1288960297,
+          "latent_graph_fps": 1013976307,
+          "eval_plan_shared": 1738576317
+        }
+      },
+      {
+        "seed_id": 8,
+        "streams": {
+          "tr_data": 1172917812,
+          "val_data": 472194591,
+          "test_traj": 24424419,
+          "test_pairs": 540082442,
+          "val_panel": 1579285194,
+          "test_panel": 510269791,
+          "oracle_test_plan": 441018976,
+          "init_Mono-Base": 1641541549,
+          "init_Split-NoInnov": 651006471,
+          "init_Split-Innov": 117852920,
+          "init_Split-Innov-ActShuffle": 770701333,
+          "init_Split-Innov-ZeroAct": 1367182441,
+          "calibrator_bank": 845856121,
+          "latent_graph_fps": 609813290,
+          "eval_plan_shared": 191461976
+        }
+      },
+      {
+        "seed_id": 9,
+        "streams": {
+          "tr_data": 1998278983,
+          "val_data": 349519912,
+          "test_traj": 662351146,
+          "test_pairs": 1867183826,
+          "val_panel": 397335067,
+          "test_panel": 1626743925,
+          "oracle_test_plan": 1601923954,
+          "init_Mono-Base": 104622423,
+          "init_Split-NoInnov": 1732972026,
+          "init_Split-Innov": 2040469477,
+          "init_Split-Innov-ActShuffle": 1906364907,
+          "init_Split-Innov-ZeroAct": 475047051,
+          "calibrator_bank": 729596043,
+          "latent_graph_fps": 502100768,
+          "eval_plan_shared": 1774185164
+        }
+      },
+      {
+        "seed_id": 10,
+        "streams": {
+          "tr_data": 1352005768,
+          "val_data": 1964230366,
+          "test_traj": 1359778880,
+          "test_pairs": 8100905,
+          "val_panel": 433505240,
+          "test_panel": 1963814485,
+          "oracle_test_plan": 2136744226,
+          "init_Mono-Base": 1584514377,
+          "init_Split-NoInnov": 1544587809,
+          "init_Split-Innov": 1069161247,
+          "init_Split-Innov-ActShuffle": 620712244,
+          "init_Split-Innov-ZeroAct": 1342954227,
+          "calibrator_bank": 854484233,
+          "latent_graph_fps": 325351496,
+          "eval_plan_shared": 1108198301
+        }
+      },
+      {
+        "seed_id": 11,
+        "streams": {
+          "tr_data": 1280132254,
+          "val_data": 470417648,
+          "test_traj": 1914078419,
+          "test_pairs": 1265013162,
+          "val_panel": 450795653,
+          "test_panel": 1352756415,
+          "oracle_test_plan": 1605964125,
+          "init_Mono-Base": 2102434886,
+          "init_Split-NoInnov": 1395739951,
+          "init_Split-Innov": 1162466279,
+          "init_Split-Innov-ActShuffle": 250308969,
+          "init_Split-Innov-ZeroAct": 2083796970,
+          "calibrator_bank": 2003703616,
+          "latent_graph_fps": 1040112376,
+          "eval_plan_shared": 700849030
+        }
+      }
+    ]
+  }
+}

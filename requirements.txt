@@ -1,0 +1,18 @@
+# Core dependencies (internal suites V1-V6, V2b, V2c)
+# Tested environment: Python 3.12.10, Windows 11, AMD Radeon RX 9070 (ROCm 10.2)
+# Exact tested versions: torch==2.15.0+rocm10.2.0, numpy==2.5.5, scipy==1.18.1,
+#   Pillow==13.0.0, gymnasium==1.4.0, mujoco==3.3.7, ogbench==1.2.2,
+#   pymunk==7.4.0, shapely==2.2.0
+torch>=2.3.0
+numpy>=1.26.0
+scipy>=1.11.0
+Pillow>=10.0.0
+
+# External benchmark 1: OGBench AntMaze (v6.7)
+gymnasium>=0.29.1
+mujoco>=3.2.0
+ogbench>=1.2.2
+
+# External benchmark 2: Push-T & Distracting Push-T (v6.7)
+pymunk>=7.0.0
+shapely>=2.0.0

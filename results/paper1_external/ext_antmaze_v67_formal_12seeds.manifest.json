@@ -1,0 +1,515 @@
+{
+  "experiment": "SCG-JEPA_v67_External_OGBench_AntMaze",
+  "run_mode": "formal",
+  "run_tag": "formal_ext_antmaze_v67_20261215",
+  "script_sha256": "b6fad2caa96f6cd0216a61d12fe01ff617b0f3729fb4358afe12cbe0d39f1a9f",
+  "unit_test_grad_clip_equivalence": {
+    "mlp_20step_param_max_diff": 1.341104507446289e-07,
+    "mlp_active_clip_rate": 1.0,
+    "iqe_1step_clipped_grad_max_diff": 1.4901161193847656e-08,
+    "iqe_15step_param_max_diff": 3.2685697078704834e-05,
+    "iqe_active_clip_rate": 0.9666666666666667,
+    "test_max_norm": 0.25
+  },
+  "envs": [
+    "antmaze-medium-navigate-v0",
+    "antmaze-large-navigate-v0"
+  ],
+  "seeds": 12,
+  "steps": {
+    "enc": 2000,
+    "qm": 5000,
+    "dyn": 2000,
+    "pi": 12000
+  },
+  "eval_config": {
+    "n_ep_per_task": 10,
+    "n_tasks": 5,
+    "max_steps": 1000,
+    "subgoal_dist": 2.2
+  },
+  "planners": [
+    "Flat-GCBC",
+    "Flat-IQE-AWR",
+    "1stOrder-Graph-SCG",
+    "2ndOrder-DeBruijn-SCG",
+    "2ndOrder-Graph-NoHALT8",
+    "2ndOrder-Graph-HardHALT8"
+  ],
+  "manifests": {
+    "antmaze-medium-navigate-v0": {
+      "namespace": "formal_ext_antmaze_v67_20261215|antmaze-medium-navigate-v0",
+      "n_seeds": 12,
+      "streams_per_seed": 14,
+      "total_unique_streams": 168,
+      "collisions": 0,
+      "seeds": [
+        {
+          "seed_id": 0,
+          "streams": {
+            "enc_init": 153779995,
+            "enc_batch": 12970819,
+            "qm_init": 706840665,
+            "qm_batch": 1446357981,
+            "dyn_init": 1448039880,
+            "dyn_batch": 795494576,
+            "pi_flat_init": 1036928532,
+            "pi_flat_batch": 1242632459,
+            "pi_low_init": 737786343,
+            "pi_low_batch": 1005936567,
+            "graph_fps": 1143137320,
+            "cal_ep_sample": 566949871,
+            "eval_env": 1955665062,
+            "eval_prop": 775095683
+          }
+        },
+        {
+          "seed_id": 1,
+          "streams": {
+            "enc_init": 1829547528,
+            "enc_batch": 1180990148,
+            "qm_init": 1943871560,
+            "qm_batch": 1494359929,
+            "dyn_init": 1412731038,
+            "dyn_batch": 1502380951,
+            "pi_flat_init": 644845361,
+            "pi_flat_batch": 280431802,
+            "pi_low_init": 1029758536,
+            "pi_low_batch": 105247962,
+            "graph_fps": 92726637,
+            "cal_ep_sample": 583320122,
+            "eval_env": 1117227906,
+            "eval_prop": 1250129786
+          }
+        },
+        {
+          "seed_id": 2,
+          "streams": {
+            "enc_init": 1274495200,
+            "enc_batch": 654147970,
+            "qm_init": 1998361650,
+            "qm_batch": 741155231,
+            "dyn_init": 811188933,
+            "dyn_batch": 1883851343,
+            "pi_flat_init": 357441994,
+            "pi_flat_batch": 1069095020,
+            "pi_low_init": 631522871,
+            "pi_low_batch": 106121397,
+            "graph_fps": 1174666146,
+            "cal_ep_sample": 1244236908,
+            "eval_env": 1070173842,
+            "eval_prop": 1701522694
+          }
+        },
+        {
+          "seed_id": 3,
+          "streams": {
+            "enc_init": 2002863194,
+            "enc_batch": 424825628,
+            "qm_init": 1326359495,
+            "qm_batch": 156528326,
+            "dyn_init": 2085504420,
+            "dyn_batch": 1071683202,
+            "pi_flat_init": 1679319727,
+            "pi_flat_batch": 650642146,
+            "pi_low_init": 106577954,
+            "pi_low_batch": 1314266630,
+            "graph_fps": 926085171,
+            "cal_ep_sample": 981345798,
+            "eval_env": 1015346425,
+            "eval_prop": 1661828308
+          }
+        },
+        {
+          "seed_id": 4,
+          "streams": {
+            "enc_init": 438485243,
+            "enc_batch": 1563578475,
+            "qm_init": 1838448519,
+            "qm_batch": 238157912,
+            "dyn_init": 998292037,
+            "dyn_batch": 1531446667,
+            "pi_flat_init": 1161823728,
+            "pi_flat_batch": 1130844337,
+            "pi_low_init": 1772169843,
+            "pi_low_batch": 566948553,
+            "graph_fps": 1726310710,
+            "cal_ep_sample": 419302583,
+            "eval_env": 1258595854,
+            "eval_prop": 1025617329
+          }
+        },
+        {
+          "seed_id": 5,
+          "streams": {
+            "enc_init": 458079410,
+            "enc_batch": 349908227,
+            "qm_init": 2126396005,
+            "qm_batch": 703420447,
+            "dyn_init": 371936774,
+            "dyn_batch": 954112139,
+            "pi_flat_init": 896188631,
+            "pi_flat_batch": 482047361,
+            "pi_low_init": 284145522,
+            "pi_low_batch": 1680083234,
+            "graph_fps": 193955203,
+            "cal_ep_sample": 1938712224,
+            "eval_env": 1671524349,
+            "eval_prop": 47206306
+          }
+        },
+        {
+          "seed_id": 6,
+          "streams": {
+            "enc_init": 65784499,
+            "enc_batch": 1023018553,
+            "qm_init": 213293557,
+            "qm_batch": 1740120076,
+            "dyn_init": 442085349,
+            "dyn_batch": 1147146899,
+            "pi_flat_init": 2109971697,
+            "pi_flat_batch": 314076137,
+            "pi_low_init": 644143933,
+            "pi_low_batch": 1542893231,
+            "graph_fps": 615080085,
+            "cal_ep_sample": 907882310,
+            "eval_env": 1715106888,
+            "eval_prop": 34602769
+          }
+        },
+        {
+          "seed_id": 7,
+          "streams": {
+            "enc_init": 1890224636,
+            "enc_batch": 482987782,
+            "qm_init": 313888046,
+            "qm_batch": 1376315195,
+            "dyn_init": 647283302,
+            "dyn_batch": 578407774,
+            "pi_flat_init": 1988875897,
+            "pi_flat_batch": 734912524,
+            "pi_low_init": 630079113,
+            "pi_low_batch": 1921362291,
+            "graph_fps": 1432470363,
+            "cal_ep_sample": 243855384,
+            "eval_env": 793598283,
+            "eval_prop": 1050178164
+          }
+        },
+        {
+          "seed_id": 8,
+          "streams": {
+            "enc_init": 864810605,
+            "enc_batch": 1417892302,
+            "qm_init": 91683905,
+            "qm_batch": 1306156772,
+            "dyn_init": 1024291246,
+            "dyn_batch": 528687512,
+            "pi_flat_init": 1666307350,
+            "pi_flat_batch": 422459995,
+            "pi_low_init": 517998768,
+            "pi_low_batch": 1195199583,
+            "graph_fps": 1664464306,
+            "cal_ep_sample": 76104630,
+            "eval_env": 1397322921,
+            "eval_prop": 256320085
+          }
+        },
+        {
+          "seed_id": 9,
+          "streams": {
+            "enc_init": 1426903576,
+            "enc_batch": 1265735,
+            "qm_init": 43195861,
+            "qm_batch": 733613795,
+            "dyn_init": 1505581277,
+            "dyn_batch": 1206544485,
+            "pi_flat_init": 1810199560,
+            "pi_flat_batch": 1288469553,
+            "pi_low_init": 77429347,
+            "pi_low_batch": 1371138466,
+            "graph_fps": 1680143718,
+            "cal_ep_sample": 2133362312,
+            "eval_env": 101039616,
+            "eval_prop": 24061878
+          }
+        },
+        {
+          "seed_id": 10,
+          "streams": {
+            "enc_init": 1505425636,
+            "enc_batch": 1867476352,
+            "qm_init": 1377869509,
+            "qm_batch": 1614453481,
+            "dyn_init": 1168951611,
+            "dyn_batch": 1646892848,
+            "pi_flat_init": 2135510768,
+            "pi_flat_batch": 1830380135,
+            "pi_low_init": 2066832838,
+            "pi_low_batch": 761943190,
+            "graph_fps": 1043953146,
+            "cal_ep_sample": 223448186,
+            "eval_env": 1003061455,
+            "eval_prop": 65290762
+          }
+        },
+        {
+          "seed_id": 11,
+          "streams": {
+            "enc_init": 527823502,
+            "enc_batch": 1738562544,
+            "qm_init": 135974391,
+            "qm_batch": 570783454,
+            "dyn_init": 720377669,
+            "dyn_batch": 875215061,
+            "pi_flat_init": 181691206,
+            "pi_flat_batch": 1374999322,
+            "pi_low_init": 2029068771,
+            "pi_low_batch": 267219346,
+            "graph_fps": 1390148323,
+            "cal_ep_sample": 233573192,
+            "eval_env": 1397975908,
+            "eval_prop": 196769955
+          }
+        }
+      ]
+    },
+    "antmaze-large-navigate-v0": {
+      "namespace": "formal_ext_antmaze_v67_20261215|antmaze-large-navigate-v0",
+      "n_seeds": 12,
+      "streams_per_seed": 14,
+      "total_unique_streams": 168,
+      "collisions": 0,
+      "seeds": [
+        {
+          "seed_id": 0,
+          "streams": {
+            "enc_init": 1278592593,
+            "enc_batch": 1127767480,
+            "qm_init": 2060819717,
+            "qm_batch": 476884146,
+            "dyn_init": 1910130648,
+            "dyn_batch": 1717248956,
+            "pi_flat_init": 1290042070,
+            "pi_flat_batch": 887122768,
+            "pi_low_init": 1673805574,
+            "pi_low_batch": 901855624,
+            "graph_fps": 1302561518,
+            "cal_ep_sample": 170482997,
+            "eval_env": 39912498,
+            "eval_prop": 1390499415
+          }
+        },
+        {
+          "seed_id": 1,
+          "streams": {
+            "enc_init": 1632909516,
+            "enc_batch": 1054455290,
+            "qm_init": 697110166,
+            "qm_batch": 1671903482,
+            "dyn_init": 856261846,
+            "dyn_batch": 565394740,
+            "pi_flat_init": 1396490050,
+            "pi_flat_batch": 617426463,
+            "pi_low_init": 20557605,
+            "pi_low_batch": 1204153088,
+            "graph_fps": 4596676,
+            "cal_ep_sample": 247211667,
+            "eval_env": 1899966618,
+            "eval_prop": 63191702
+          }
+        },
+        {
+          "seed_id": 2,
+          "streams": {
+            "enc_init": 1735431164,
+            "enc_batch": 490585946,
+            "qm_init": 347500330,
+            "qm_batch": 368373420,
+            "dyn_init": 2017337674,
+            "dyn_batch": 683828507,
+            "pi_flat_init": 2023156262,
+            "pi_flat_batch": 423366728,
+            "pi_low_init": 1945577577,
+            "pi_low_batch": 1284290131,
+            "graph_fps": 1460052956,
+            "cal_ep_sample": 608725355,
+            "eval_env": 1509251279,
+            "eval_prop": 1538788087
+          }
+        },
+        {
+          "seed_id": 3,
+          "streams": {
+            "enc_init": 2077753267,
+            "enc_batch": 1797146647,
+            "qm_init": 797262700,
+            "qm_batch": 1286894082,
+            "dyn_init": 1880371796,
+            "dyn_batch": 1091966260,
+            "pi_flat_init": 95258169,
+            "pi_flat_batch": 1992715653,
+            "pi_low_init": 2027075286,
+            "pi_low_batch": 136367548,
+            "graph_fps": 595663656,
+            "cal_ep_sample": 639811062,
+            "eval_env": 2044171114,
+            "eval_prop": 1010233674
+          }
+        },
+        {
+          "seed_id": 4,
+          "streams": {
+            "enc_init": 681625628,
+            "enc_batch": 1404574428,
+            "qm_init": 1844833485,
+            "qm_batch": 709580067,
+            "dyn_init": 1386076670,
+            "dyn_batch": 763585976,
+            "pi_flat_init": 1629647754,
+            "pi_flat_batch": 1749814701,
+            "pi_low_init": 446926726,
+            "pi_low_batch": 851205177,
+            "graph_fps": 312053270,
+            "cal_ep_sample": 607097107,
+            "eval_env": 1767238671,
+            "eval_prop": 663782041
+          }
+        },
+        {
+          "seed_id": 5,
+          "streams": {
+            "enc_init": 767373195,
+            "enc_batch": 386054402,
+            "qm_init": 1205593813,
+            "qm_batch": 2104052199,
+            "dyn_init": 866431047,
+            "dyn_batch": 1224186843,
+            "pi_flat_init": 407810385,
+            "pi_flat_batch": 288007482,
+            "pi_low_init": 1173554735,
+            "pi_low_batch": 139527308,
+            "graph_fps": 729409993,
+            "cal_ep_sample": 557321985,
+            "eval_env": 1879764030,
+            "eval_prop": 955341656
+          }
+        },
+        {
+          "seed_id": 6,
+          "streams": {
+            "enc_init": 35749847,
+            "enc_batch": 248803575,
+            "qm_init": 323432425,
+            "qm_batch": 163416835,
+            "dyn_init": 611893257,
+            "dyn_batch": 1096429098,
+            "pi_flat_init": 1095010448,
+            "pi_flat_batch": 694518269,
+            "pi_low_init": 164289110,
+            "pi_low_batch": 1103179858,
+            "graph_fps": 1474694307,
+            "cal_ep_sample": 1143805627,
+            "eval_env": 803796609,
+            "eval_prop": 428212192
+          }
+        },
+        {
+          "seed_id": 7,
+          "streams": {
+            "enc_init": 1274210570,
+            "enc_batch": 1276271733,
+            "qm_init": 1106566500,
+            "qm_batch": 901733612,
+            "dyn_init": 1309235637,
+            "dyn_batch": 1023746261,
+            "pi_flat_init": 1645538722,
+            "pi_flat_batch": 507296782,
+            "pi_low_init": 1852840967,
+            "pi_low_batch": 1829023413,
+            "graph_fps": 1240433710,
+            "cal_ep_sample": 1388899747,
+            "eval_env": 1655937392,
+            "eval_prop": 517808371
+          }
+        },
+        {
+          "seed_id": 8,
+          "streams": {
+            "enc_init": 1272972556,
+            "enc_batch": 1853230743,
+            "qm_init": 331112046,
+            "qm_batch": 415804464,
+            "dyn_init": 578545709,
+            "dyn_batch": 1785990257,
+            "pi_flat_init": 1202674850,
+            "pi_flat_batch": 1579378913,
+            "pi_low_init": 434704829,
+            "pi_low_batch": 2003901360,
+            "graph_fps": 1133829770,
+            "cal_ep_sample": 219618535,
+            "eval_env": 1575984457,
+            "eval_prop": 422270313
+          }
+        },
+        {
+          "seed_id": 9,
+          "streams": {
+            "enc_init": 1056581822,
+            "enc_batch": 443079619,
+            "qm_init": 833110171,
+            "qm_batch": 1302236474,
+            "dyn_init": 1226277078,
+            "dyn_batch": 994061125,
+            "pi_flat_init": 1018045434,
+            "pi_flat_batch": 1390863184,
+            "pi_low_init": 1518700046,
+            "pi_low_batch": 1691281239,
+            "graph_fps": 1555940020,
+            "cal_ep_sample": 1675020182,
+            "eval_env": 1335104138,
+            "eval_prop": 1598688458
+          }
+        },
+        {
+          "seed_id": 10,
+          "streams": {
+            "enc_init": 101406032,
+            "enc_batch": 1267706623,
+            "qm_init": 1176303322,
+            "qm_batch": 1994105431,
+            "dyn_init": 886391885,
+            "dyn_batch": 865642322,
+            "pi_flat_init": 1862948050,
+            "pi_flat_batch": 35878578,
+            "pi_low_init": 1874349596,
+            "pi_low_batch": 2112256129,
+            "graph_fps": 2027810796,
+            "cal_ep_sample": 734764162,
+            "eval_env": 136684843,
+            "eval_prop": 57566702
+          }
+        },
+        {
+          "seed_id": 11,
+          "streams": {
+            "enc_init": 1658386227,
+            "enc_batch": 1431558315,
+            "qm_init": 161373047,
+            "qm_batch": 1364419085,
+            "dyn_init": 1387451232,
+            "dyn_batch": 638052639,
+            "pi_flat_init": 1918858117,
+            "pi_flat_batch": 693489487,
+            "pi_low_init": 1100115987,
+            "pi_low_batch": 502242717,
+            "graph_fps": 1425525116,
+            "cal_ep_sample": 527790315,
+            "eval_env": 1109255005,
+            "eval_prop": 2124516545
+          }
+        }
+      ]
+    }
+  }
+}

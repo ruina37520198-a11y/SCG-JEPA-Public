@@ -1,0 +1,3006 @@
+{
+  "meta": {
+    "experiment": "SCG-JEPA_v67_External_OGBench_AntMaze",
+    "run_mode": "formal",
+    "run_tag": "formal_ext_antmaze_v67_20261215",
+    "script_sha256": "b6fad2caa96f6cd0216a61d12fe01ff617b0f3729fb4358afe12cbe0d39f1a9f",
+    "unit_test_grad_clip_equivalence": {
+      "mlp_20step_param_max_diff": 1.341104507446289e-07,
+      "mlp_active_clip_rate": 1.0,
+      "iqe_1step_clipped_grad_max_diff": 1.4901161193847656e-08,
+      "iqe_15step_param_max_diff": 3.2685697078704834e-05,
+      "iqe_active_clip_rate": 0.9666666666666667,
+      "test_max_norm": 0.25
+    },
+    "manifest_file": "ext_antmaze_v67_formal_12seeds.manifest.json",
+    "device": "cuda",
+    "gpu_name": "AMD Radeon RX 9070",
+    "torch_version": "2.15.0+rocm10.2.0",
+    "ogbench_version": "1.2.2",
+    "mujoco_version": "3.3.7",
+    "seeds": 12,
+    "elapsed_sec": 2049.32
+  },
+  "results": {
+    "antmaze-medium-navigate-v0": {
+      "env_name": "antmaze-medium-navigate-v0",
+      "timings_sec": {
+        "load": 0.7,
+        "enc": 6.93,
+        "pre_encode": 3.67,
+        "qm": 26.84,
+        "dyn": 5.04,
+        "policies": 63.51,
+        "graphs_and_conformal": 2.39,
+        "mujoco_eval": 862.44
+      },
+      "grad_clip_rates": {
+        "enc_clip_rate": 0.0005,
+        "qm_clip_rate": 0.12768333740234375,
+        "dyn_clip_rate": 0.0,
+        "pi_flat_clip_rate": 0.0,
+        "pi_low_clip_rate": 0.0
+      },
+      "repr_and_qm_diag": {
+        "unsup_val_xy_r2_mean": 0.860713541507721,
+        "val_macro_viol_mean": 0.009364007273688912,
+        "split_conformal_ep_cov_mean": 0.958333338300387,
+        "split_conformal_all_trans_cov_mean": 0.9536541452010473
+      },
+      "summary": {
+        "Flat-GCBC": {
+          "mean": 0.30166666666666664,
+          "std": 0.043866187710381484,
+          "ci95_t": [
+            0.2737954206967344,
+            0.3295379126365989
+          ],
+          "per_task_mean": [
+            0.5416666666666666,
+            0.3833333333333333,
+            0.25833333333333336,
+            0.08333333333333333,
+            0.2416666666666666
+          ],
+          "halt_dead_frac": 0.0,
+          "halt_all_infeasible_rate": 0.0
+        },
+        "Flat-IQE-AWR": {
+          "mean": 0.09166666666666666,
+          "std": 0.05288638479769341,
+          "ci95_t": [
+            0.0580642608937083,
+            0.125269072439625
+          ],
+          "per_task_mean": [
+            0.10000000000000002,
+            0.35833333333333334,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halt_dead_frac": 0.0,
+          "halt_all_infeasible_rate": 0.0
+        },
+        "1stOrder-Graph-SCG": {
+          "mean": 0.6133333333333333,
+          "std": 0.09773185331055145,
+          "ci95_t": [
+            0.5512374762531642,
+            0.6754291904135024
+          ],
+          "per_task_mean": [
+            0.7833333333333333,
+            0.875,
+            0.3833333333333333,
+            0.20833333333333337,
+            0.8166666666666665
+          ],
+          "halt_dead_frac": 0.0,
+          "halt_all_infeasible_rate": 0.0
+        },
+        "2ndOrder-DeBruijn-SCG": {
+          "mean": 0.5333333333333333,
+          "std": 0.08194602806208189,
+          "ci95_t": [
+            0.48126731110554055,
+            0.5853993555611261
+          ],
+          "per_task_mean": [
+            0.7583333333333334,
+            0.7916666666666666,
+            0.3166666666666667,
+            0.10833333333333335,
+            0.6916666666666668
+          ],
+          "halt_dead_frac": 0.0,
+          "halt_all_infeasible_rate": 0.0
+        },
+        "2ndOrder-Graph-NoHALT8": {
+          "mean": 0.42,
+          "std": 0.07862453931068965,
+          "ci95_t": [
+            0.3700443510416515,
+            0.46995564895834846
+          ],
+          "per_task_mean": [
+            0.6083333333333334,
+            0.6416666666666667,
+            0.3166666666666667,
+            0.016666666666666666,
+            0.5166666666666666
+          ],
+          "halt_dead_frac": 0.0,
+          "halt_all_infeasible_rate": 0.0
+        },
+        "2ndOrder-Graph-HardHALT8": {
+          "mean": 0.41833333333333345,
+          "std": 0.06685579234215215,
+          "ci95_t": [
+            0.3758551894566581,
+            0.4608114772100088
+          ],
+          "per_task_mean": [
+            0.6166666666666667,
+            0.5916666666666667,
+            0.3,
+            0.041666666666666664,
+            0.5416666666666666
+          ],
+          "halt_dead_frac": 0.0320096463714575,
+          "halt_all_infeasible_rate": 0.011459584979102025
+        }
+      },
+      "family_m6": {
+        "A1_2ndOrder_vs_FlatGCBC": {
+          "mean_diff": 0.23166666666666666,
+          "std_diff": 0.09043665119180319,
+          "ci95_t": [
+            0.17420595987570053,
+            0.2891273734576328
+          ],
+          "n_pos": 12,
+          "n_tie": 0,
+          "n_neg": 0,
+          "p_raw_two_sided": 0.00048828125,
+          "paired_diffs": [
+            0.22000000000000003,
+            0.2,
+            0.25999999999999995,
+            0.17999999999999994,
+            0.21999999999999992,
+            0.18000000000000005,
+            0.42000000000000004,
+            0.3799999999999999,
+            0.2799999999999999,
+            0.16000000000000003,
+            0.16000000000000003,
+            0.12
+          ],
+          "p_holm": 0.0029296875,
+          "pass_alpha_001": true
+        },
+        "A2_2ndOrder_vs_FlatIQEAWR": {
+          "mean_diff": 0.4416666666666667,
+          "std_diff": 0.10355791821122334,
+          "ci95_t": [
+            0.3758691045521898,
+            0.5074642287811436
+          ],
+          "n_pos": 12,
+          "n_tie": 0,
+          "n_neg": 0,
+          "p_raw_two_sided": 0.00048828125,
+          "paired_diffs": [
+            0.48000000000000004,
+            0.46,
+            0.32,
+            0.39999999999999997,
+            0.5599999999999999,
+            0.28,
+            0.6000000000000001,
+            0.5599999999999999,
+            0.4999999999999999,
+            0.34,
+            0.36,
+            0.43999999999999995
+          ],
+          "p_holm": 0.0029296875,
+          "pass_alpha_001": true
+        },
+        "A3_1stOrder_vs_FlatGCBC": {
+          "mean_diff": 0.3116666666666666,
+          "std_diff": 0.10768922739517495,
+          "ci95_t": [
+            0.24324419592771612,
+            0.38008913740561706
+          ],
+          "n_pos": 12,
+          "n_tie": 0,
+          "n_neg": 0,
+          "p_raw_two_sided": 0.00048828125,
+          "paired_diffs": [
+            0.10000000000000003,
+            0.15999999999999998,
+            0.35999999999999993,
+            0.33999999999999986,
+            0.23999999999999994,
+            0.26,
+            0.5,
+            0.4,
+            0.36,
+            0.3600000000000001,
+            0.31999999999999995,
+            0.33999999999999997
+          ],
+          "p_holm": 0.0029296875,
+          "pass_alpha_001": true
+        },
+        "A4_2ndOrder_vs_1stOrder": {
+          "mean_diff": -0.08,
+          "std_diff": 0.09945304968128976,
+          "ci95_t": [
+            -0.14318945308007963,
+            -0.016810546919920358
+          ],
+          "n_pos": 2,
+          "n_tie": 0,
+          "n_neg": 10,
+          "p_raw_two_sided": 0.02392578125,
+          "paired_diffs": [
+            0.12,
+            0.040000000000000036,
+            -0.09999999999999998,
+            -0.15999999999999992,
+            -0.020000000000000018,
+            -0.07999999999999996,
+            -0.07999999999999996,
+            -0.02000000000000013,
+            -0.08000000000000007,
+            -0.20000000000000007,
+            -0.15999999999999992,
+            -0.21999999999999997
+          ],
+          "p_holm": 0.0478515625,
+          "pass_alpha_001": false
+        },
+        "A5_HardHALT8_vs_NoHALT8": {
+          "mean_diff": -0.0016666666666666542,
+          "std_diff": 0.08110972739929456,
+          "ci95_t": [
+            -0.053201328803829856,
+            0.04986799547049654
+          ],
+          "n_pos": 6,
+          "n_tie": 1,
+          "n_neg": 5,
+          "p_raw_two_sided": 1.0,
+          "paired_diffs": [
+            0.019999999999999907,
+            0.020000000000000018,
+            -0.020000000000000018,
+            0.12000000000000005,
+            -0.12,
+            0.040000000000000036,
+            0.12,
+            -0.11999999999999988,
+            0.040000000000000036,
+            0.0,
+            -0.020000000000000018,
+            -0.09999999999999998
+          ],
+          "p_holm": 1.0,
+          "pass_alpha_001": false
+        },
+        "A6_HardHALT8_vs_FlatGCBC": {
+          "mean_diff": 0.1166666666666667,
+          "std_diff": 0.0821676040268618,
+          "ci95_t": [
+            0.06445986178741171,
+            0.1688734715459217
+          ],
+          "n_pos": 11,
+          "n_tie": 1,
+          "n_neg": 0,
+          "p_raw_two_sided": 0.0009765625,
+          "paired_diffs": [
+            0.13999999999999996,
+            0.020000000000000018,
+            0.11999999999999994,
+            0.12,
+            -5.551115123125783e-17,
+            0.12,
+            0.30000000000000004,
+            0.18000000000000005,
+            0.18000000000000005,
+            0.12,
+            0.040000000000000036,
+            0.06000000000000005
+          ],
+          "p_holm": 0.0029296875,
+          "pass_alpha_001": true
+        }
+      },
+      "raw_seeds": [
+        {
+          "seed_id": 0,
+          "unsup_val_xy_r2": 0.8635653853416443,
+          "val_macro_viol": 0.00957010593265295,
+          "graph_1st": {
+            "n_edges": 8889,
+            "conn": 0.7813917159763314
+          },
+          "graph_2nd": {
+            "n_edges": 5001,
+            "conn": 0.7584568047337278
+          },
+          "split_conformal": {
+            "sc_u": 0.05953836068511009,
+            "sc_sn": 0.15486091375350952,
+            "q_conf": 2.540318012237549,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.949999988079071,
+            "holdout_all_trans_coverage": 0.9332000017166138
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.32,
+              "per_task_success": [
+                0.4,
+                0.4,
+                0.1,
+                0.2,
+                0.5
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.06000000000000001,
+              "per_task_success": [
+                0.1,
+                0.2,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.42000000000000004,
+              "per_task_success": [
+                0.8,
+                0.5,
+                0.0,
+                0.2,
+                0.6
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.54,
+              "per_task_success": [
+                0.9,
+                0.9,
+                0.2,
+                0.1,
+                0.6
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.44000000000000006,
+              "per_task_success": [
+                0.6,
+                0.6,
+                0.1,
+                0.1,
+                0.8
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.45999999999999996,
+              "per_task_success": [
+                0.9,
+                0.4,
+                0.2,
+                0.0,
+                0.8
+              ],
+              "halt_dead_frac": 0.03459895224047607,
+              "halt_all_infeasible_rate": 0.011901734398046895
+            }
+          }
+        },
+        {
+          "seed_id": 1,
+          "unsup_val_xy_r2": 0.8701392412185669,
+          "val_macro_viol": 0.008901848457753658,
+          "graph_1st": {
+            "n_edges": 9073,
+            "conn": 0.8101846153846154
+          },
+          "graph_2nd": {
+            "n_edges": 5023,
+            "conn": 0.7773112426035503
+          },
+          "split_conformal": {
+            "sc_u": 0.061324238777160645,
+            "sc_sn": 0.16216370463371277,
+            "q_conf": 2.485117197036743,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 1.0,
+            "holdout_all_trans_coverage": 0.9426999688148499
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.32,
+              "per_task_success": [
+                0.7,
+                0.4,
+                0.2,
+                0.2,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.06000000000000001,
+              "per_task_success": [
+                0.2,
+                0.1,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.48,
+              "per_task_success": [
+                0.4,
+                0.9,
+                0.2,
+                0.2,
+                0.7
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.52,
+              "per_task_success": [
+                0.7,
+                0.8,
+                0.3,
+                0.1,
+                0.7
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.32,
+              "per_task_success": [
+                0.6,
+                0.4,
+                0.1,
+                0.0,
+                0.5
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.34,
+              "per_task_success": [
+                0.5,
+                0.6,
+                0.1,
+                0.1,
+                0.4
+              ],
+              "halt_dead_frac": 0.02623082180481252,
+              "halt_all_infeasible_rate": 0.006386839810515897
+            }
+          }
+        },
+        {
+          "seed_id": 2,
+          "unsup_val_xy_r2": 0.8663690686225891,
+          "val_macro_viol": 0.007607827428728342,
+          "graph_1st": {
+            "n_edges": 9012,
+            "conn": 0.7909159763313609
+          },
+          "graph_2nd": {
+            "n_edges": 5170,
+            "conn": 0.8073988165680474
+          },
+          "split_conformal": {
+            "sc_u": 0.05777088925242424,
+            "sc_sn": 0.15733125805854797,
+            "q_conf": 3.0885939598083496,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 1.0,
+            "holdout_all_trans_coverage": 0.9784500002861023
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.24000000000000005,
+              "per_task_success": [
+                0.5,
+                0.5,
+                0.1,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.18,
+              "per_task_success": [
+                0.3,
+                0.6,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.6,
+              "per_task_success": [
+                0.6,
+                0.9,
+                0.5,
+                0.2,
+                0.8
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.5,
+              "per_task_success": [
+                0.8,
+                0.5,
+                0.7,
+                0.1,
+                0.4
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.38,
+              "per_task_success": [
+                0.4,
+                0.3,
+                0.6,
+                0.0,
+                0.6
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.36,
+              "per_task_success": [
+                0.5,
+                0.3,
+                0.3,
+                0.0,
+                0.7
+              ],
+              "halt_dead_frac": 0.007253682685341705,
+              "halt_all_infeasible_rate": 0.002583916928278194
+            }
+          }
+        },
+        {
+          "seed_id": 3,
+          "unsup_val_xy_r2": 0.8704391717910767,
+          "val_macro_viol": 0.010741764679551125,
+          "graph_1st": {
+            "n_edges": 8618,
+            "conn": 0.7571218934911242
+          },
+          "graph_2nd": {
+            "n_edges": 4966,
+            "conn": 0.7691905325443787
+          },
+          "split_conformal": {
+            "sc_u": 0.05902950465679169,
+            "sc_sn": 0.16505739092826843,
+            "q_conf": 2.6738953590393066,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 1.0,
+            "holdout_all_trans_coverage": 0.9686499834060669
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.30000000000000004,
+              "per_task_success": [
+                0.7,
+                0.4,
+                0.3,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.0,
+                0.4,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.6399999999999999,
+              "per_task_success": [
+                0.9,
+                1.0,
+                0.3,
+                0.3,
+                0.7
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.48,
+              "per_task_success": [
+                0.9,
+                0.6,
+                0.0,
+                0.2,
+                0.7
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.3,
+              "per_task_success": [
+                0.6,
+                0.4,
+                0.2,
+                0.0,
+                0.3
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.42000000000000004,
+              "per_task_success": [
+                0.7,
+                0.8,
+                0.3,
+                0.0,
+                0.3
+              ],
+              "halt_dead_frac": 0.025242706268971227,
+              "halt_all_infeasible_rate": 0.004691066904146703
+            }
+          }
+        },
+        {
+          "seed_id": 4,
+          "unsup_val_xy_r2": 0.8997164964675903,
+          "val_macro_viol": 0.008588278666138649,
+          "graph_1st": {
+            "n_edges": 9066,
+            "conn": 0.7950485207100592
+          },
+          "graph_2nd": {
+            "n_edges": 4967,
+            "conn": 0.7800142011834319
+          },
+          "split_conformal": {
+            "sc_u": 0.05717053264379501,
+            "sc_sn": 0.1562073528766632,
+            "q_conf": 2.5608320236206055,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.9000000357627869,
+            "holdout_all_trans_coverage": 0.9426499605178833
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.36000000000000004,
+              "per_task_success": [
+                0.7,
+                0.4,
+                0.3,
+                0.0,
+                0.4
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.02,
+              "per_task_success": [
+                0.0,
+                0.1,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.6,
+              "per_task_success": [
+                0.7,
+                1.0,
+                0.4,
+                0.1,
+                0.8
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.58,
+              "per_task_success": [
+                0.6,
+                0.9,
+                0.5,
+                0.0,
+                0.9
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.48,
+              "per_task_success": [
+                0.9,
+                0.8,
+                0.4,
+                0.0,
+                0.3
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.36,
+              "per_task_success": [
+                0.7,
+                0.7,
+                0.1,
+                0.0,
+                0.3
+              ],
+              "halt_dead_frac": 0.029973860722035905,
+              "halt_all_infeasible_rate": 0.008458275794042217
+            }
+          }
+        },
+        {
+          "seed_id": 5,
+          "unsup_val_xy_r2": 0.846232533454895,
+          "val_macro_viol": 0.00896962359547615,
+          "graph_1st": {
+            "n_edges": 8670,
+            "conn": 0.7504402366863905
+          },
+          "graph_2nd": {
+            "n_edges": 4906,
+            "conn": 0.757098224852071
+          },
+          "split_conformal": {
+            "sc_u": 0.056243762373924255,
+            "sc_sn": 0.15967051684856415,
+            "q_conf": 2.492633104324341,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.949999988079071,
+            "holdout_all_trans_coverage": 0.9366999864578247
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.26,
+              "per_task_success": [
+                0.6,
+                0.2,
+                0.3,
+                0.0,
+                0.2
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.16,
+              "per_task_success": [
+                0.0,
+                0.8,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.52,
+              "per_task_success": [
+                0.8,
+                0.8,
+                0.2,
+                0.0,
+                0.8
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.44000000000000006,
+              "per_task_success": [
+                0.9,
+                0.6,
+                0.0,
+                0.0,
+                0.7
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.33999999999999997,
+              "per_task_success": [
+                0.5,
+                0.5,
+                0.0,
+                0.0,
+                0.7
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.38,
+              "per_task_success": [
+                0.9,
+                0.2,
+                0.3,
+                0.0,
+                0.5
+              ],
+              "halt_dead_frac": 0.050116450110321155,
+              "halt_all_infeasible_rate": 0.01353272860995342
+            }
+          }
+        },
+        {
+          "seed_id": 6,
+          "unsup_val_xy_r2": 0.8906498551368713,
+          "val_macro_viol": 0.007919876836240292,
+          "graph_1st": {
+            "n_edges": 9050,
+            "conn": 0.7745940828402367
+          },
+          "graph_2nd": {
+            "n_edges": 5016,
+            "conn": 0.7584639053254438
+          },
+          "split_conformal": {
+            "sc_u": 0.05853993445634842,
+            "sc_sn": 0.16336417198181152,
+            "q_conf": 2.5693910121917725,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.9000000357627869,
+            "holdout_all_trans_coverage": 0.9451999664306641
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.26,
+              "per_task_success": [
+                0.4,
+                0.3,
+                0.4,
+                0.0,
+                0.2
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.0,
+                0.4,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.76,
+              "per_task_success": [
+                0.9,
+                1.0,
+                0.6,
+                0.4,
+                0.9
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.68,
+              "per_task_success": [
+                0.7,
+                1.0,
+                0.4,
+                0.5,
+                0.8
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.44000000000000006,
+              "per_task_success": [
+                0.9,
+                0.7,
+                0.3,
+                0.0,
+                0.3
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.56,
+              "per_task_success": [
+                0.7,
+                0.8,
+                0.6,
+                0.2,
+                0.5
+              ],
+              "halt_dead_frac": 0.06392840564672474,
+              "halt_all_infeasible_rate": 0.036452502525735196
+            }
+          }
+        },
+        {
+          "seed_id": 7,
+          "unsup_val_xy_r2": 0.8301337957382202,
+          "val_macro_viol": 0.008537935093045235,
+          "graph_1st": {
+            "n_edges": 9101,
+            "conn": 0.8170863905325444
+          },
+          "graph_2nd": {
+            "n_edges": 4933,
+            "conn": 0.7759526627218934
+          },
+          "split_conformal": {
+            "sc_u": 0.05846249684691429,
+            "sc_sn": 0.1562444120645523,
+            "q_conf": 2.883906602859497,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 1.0,
+            "holdout_all_trans_coverage": 0.965399980545044
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.26,
+              "per_task_success": [
+                0.1,
+                0.4,
+                0.3,
+                0.1,
+                0.4
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.0,
+                0.4,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.66,
+              "per_task_success": [
+                0.8,
+                0.8,
+                0.5,
+                0.2,
+                1.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.6399999999999999,
+              "per_task_success": [
+                1.0,
+                0.9,
+                0.4,
+                0.0,
+                0.9
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.5599999999999999,
+              "per_task_success": [
+                0.7,
+                0.8,
+                0.5,
+                0.0,
+                0.8
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.44000000000000006,
+              "per_task_success": [
+                0.6,
+                0.5,
+                0.4,
+                0.0,
+                0.7
+              ],
+              "halt_dead_frac": 0.0190866905169285,
+              "halt_all_infeasible_rate": 0.005832944470368642
+            }
+          }
+        },
+        {
+          "seed_id": 8,
+          "unsup_val_xy_r2": 0.8543767333030701,
+          "val_macro_viol": 0.00940677523612976,
+          "graph_1st": {
+            "n_edges": 9166,
+            "conn": 0.815680473372781
+          },
+          "graph_2nd": {
+            "n_edges": 5227,
+            "conn": 0.7854532544378698
+          },
+          "split_conformal": {
+            "sc_u": 0.05709991604089737,
+            "sc_sn": 0.15925447642803192,
+            "q_conf": 2.9782145023345947,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 1.0,
+            "holdout_all_trans_coverage": 0.9740999937057495
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.33999999999999997,
+              "per_task_success": [
+                0.7,
+                0.5,
+                0.3,
+                0.2,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.12,
+              "per_task_success": [
+                0.0,
+                0.6,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.7,
+              "per_task_success": [
+                0.9,
+                0.9,
+                0.3,
+                0.4,
+                1.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.6199999999999999,
+              "per_task_success": [
+                0.9,
+                0.9,
+                0.5,
+                0.1,
+                0.7
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.48,
+              "per_task_success": [
+                0.5,
+                0.7,
+                0.7,
+                0.0,
+                0.5
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.52,
+              "per_task_success": [
+                0.5,
+                1.0,
+                0.3,
+                0.0,
+                0.8
+              ],
+              "halt_dead_frac": 0.038110598441730675,
+              "halt_all_infeasible_rate": 0.010968668840139249
+            }
+          }
+        },
+        {
+          "seed_id": 9,
+          "unsup_val_xy_r2": 0.8687232136726379,
+          "val_macro_viol": 0.014961195178329945,
+          "graph_1st": {
+            "n_edges": 9031,
+            "conn": 0.8005491124260355
+          },
+          "graph_2nd": {
+            "n_edges": 4925,
+            "conn": 0.7678437869822485
+          },
+          "split_conformal": {
+            "sc_u": 0.05827327072620392,
+            "sc_sn": 0.1628302037715912,
+            "q_conf": 2.453773021697998,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.9000000357627869,
+            "holdout_all_trans_coverage": 0.9350999593734741
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.26,
+              "per_task_success": [
+                0.4,
+                0.4,
+                0.2,
+                0.0,
+                0.3
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.2,
+                0.2,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.6200000000000001,
+              "per_task_success": [
+                0.8,
+                0.8,
+                0.6,
+                0.1,
+                0.8
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.42000000000000004,
+              "per_task_success": [
+                0.6,
+                0.9,
+                0.2,
+                0.0,
+                0.4
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.38,
+              "per_task_success": [
+                0.5,
+                0.7,
+                0.2,
+                0.1,
+                0.4
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.38,
+              "per_task_success": [
+                0.5,
+                0.4,
+                0.7,
+                0.0,
+                0.3
+              ],
+              "halt_dead_frac": 0.0528687229595061,
+              "halt_all_infeasible_rate": 0.022264352729570756
+            }
+          }
+        },
+        {
+          "seed_id": 10,
+          "unsup_val_xy_r2": 0.8698062896728516,
+          "val_macro_viol": 0.007798683363944292,
+          "graph_1st": {
+            "n_edges": 9000,
+            "conn": 0.780021301775148
+          },
+          "graph_2nd": {
+            "n_edges": 5303,
+            "conn": 0.8198674556213018
+          },
+          "split_conformal": {
+            "sc_u": 0.06019550561904907,
+            "sc_sn": 0.15939532220363617,
+            "q_conf": 2.6258721351623535,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.949999988079071,
+            "holdout_all_trans_coverage": 0.9506499767303467
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.36,
+              "per_task_success": [
+                0.7,
+                0.4,
+                0.2,
+                0.2,
+                0.3
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.16,
+              "per_task_success": [
+                0.4,
+                0.4,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.6799999999999999,
+              "per_task_success": [
+                0.9,
+                1.0,
+                0.4,
+                0.1,
+                1.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.52,
+              "per_task_success": [
+                0.6,
+                0.8,
+                0.1,
+                0.1,
+                1.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.42000000000000004,
+              "per_task_success": [
+                0.4,
+                1.0,
+                0.1,
+                0.0,
+                0.6
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.4,
+              "per_task_success": [
+                0.5,
+                0.7,
+                0.0,
+                0.1,
+                0.7
+              ],
+              "halt_dead_frac": 0.02067107915101147,
+              "halt_all_infeasible_rate": 0.008609320958471223
+            }
+          }
+        },
+        {
+          "seed_id": 11,
+          "unsup_val_xy_r2": 0.7984107136726379,
+          "val_macro_viol": 0.00936417281627655,
+          "graph_1st": {
+            "n_edges": 8810,
+            "conn": 0.7732497041420119
+          },
+          "graph_2nd": {
+            "n_edges": 5155,
+            "conn": 0.8018863905325444
+          },
+          "split_conformal": {
+            "sc_u": 0.05537739396095276,
+            "sc_sn": 0.15841522812843323,
+            "q_conf": 3.0766794681549072,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.949999988079071,
+            "holdout_all_trans_coverage": 0.971049964427948
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.33999999999999997,
+              "per_task_success": [
+                0.6,
+                0.3,
+                0.4,
+                0.1,
+                0.3
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.02,
+              "per_task_success": [
+                0.0,
+                0.1,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.6799999999999999,
+              "per_task_success": [
+                0.9,
+                0.9,
+                0.6,
+                0.3,
+                0.7
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.45999999999999996,
+              "per_task_success": [
+                0.5,
+                0.7,
+                0.5,
+                0.1,
+                0.5
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.5,
+              "per_task_success": [
+                0.7,
+                0.8,
+                0.6,
+                0.0,
+                0.4
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.4,
+              "per_task_success": [
+                0.4,
+                0.7,
+                0.3,
+                0.1,
+                0.5
+              ],
+              "halt_dead_frac": 0.016033785909629953,
+              "halt_all_infeasible_rate": 0.005832667779955953
+            }
+          }
+        }
+      ]
+    },
+    "antmaze-large-navigate-v0": {
+      "env_name": "antmaze-large-navigate-v0",
+      "timings_sec": {
+        "load": 0.57,
+        "enc": 6.78,
+        "pre_encode": 1.66,
+        "qm": 27.25,
+        "dyn": 4.96,
+        "policies": 63.2,
+        "graphs_and_conformal": 1.96,
+        "mujoco_eval": 971.25
+      },
+      "grad_clip_rates": {
+        "enc_clip_rate": 0.0005,
+        "qm_clip_rate": 0.95656669921875,
+        "dyn_clip_rate": 0.0,
+        "pi_flat_clip_rate": 0.0,
+        "pi_low_clip_rate": 0.0
+      },
+      "repr_and_qm_diag": {
+        "unsup_val_xy_r2_mean": 0.9003895471493403,
+        "val_macro_viol_mean": 0.043345880384246506,
+        "split_conformal_ep_cov_mean": 0.9375,
+        "split_conformal_all_trans_cov_mean": 0.9321291446685791
+      },
+      "summary": {
+        "Flat-GCBC": {
+          "mean": 0.04666666666666667,
+          "std": 0.02870962250261094,
+          "ci95_t": [
+            0.028425442793802057,
+            0.06490789053953128
+          ],
+          "per_task_mean": [
+            0.08333333333333333,
+            0.0,
+            0.09999999999999999,
+            0.008333333333333333,
+            0.041666666666666664
+          ],
+          "halt_dead_frac": 0.0,
+          "halt_all_infeasible_rate": 0.0
+        },
+        "Flat-IQE-AWR": {
+          "mean": 0.005,
+          "std": 0.012431631210161222,
+          "ci95_t": [
+            -0.002898681635009957,
+            0.012898681635009956
+          ],
+          "per_task_mean": [
+            0.025000000000000005,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "halt_dead_frac": 0.0,
+          "halt_all_infeasible_rate": 0.0
+        },
+        "1stOrder-Graph-SCG": {
+          "mean": 0.16,
+          "std": 0.09263810329350544,
+          "ci95_t": [
+            0.10114055727550195,
+            0.21885944272449806
+          ],
+          "per_task_mean": [
+            0.3333333333333333,
+            0.075,
+            0.16666666666666666,
+            0.075,
+            0.15000000000000002
+          ],
+          "halt_dead_frac": 0.0,
+          "halt_all_infeasible_rate": 0.0
+        },
+        "2ndOrder-DeBruijn-SCG": {
+          "mean": 0.1383333333333333,
+          "std": 0.054244117122728086,
+          "ci95_t": [
+            0.10386826559753898,
+            0.17279840106912764
+          ],
+          "per_task_mean": [
+            0.32499999999999996,
+            0.025000000000000005,
+            0.2333333333333333,
+            0.03333333333333333,
+            0.075
+          ],
+          "halt_dead_frac": 0.0,
+          "halt_all_infeasible_rate": 0.0
+        },
+        "2ndOrder-Graph-NoHALT8": {
+          "mean": 0.06333333333333334,
+          "std": 0.039848196795824874,
+          "ci95_t": [
+            0.038014996994480285,
+            0.08865166967218639
+          ],
+          "per_task_mean": [
+            0.17500000000000002,
+            0.0,
+            0.08333333333333333,
+            0.016666666666666666,
+            0.041666666666666664
+          ],
+          "halt_dead_frac": 0.0,
+          "halt_all_infeasible_rate": 0.0
+        },
+        "2ndOrder-Graph-HardHALT8": {
+          "mean": 0.055,
+          "std": 0.030895719032666236,
+          "ci95_t": [
+            0.035369796658359556,
+            0.07463020334164044
+          ],
+          "per_task_mean": [
+            0.15833333333333335,
+            0.0,
+            0.05833333333333333,
+            0.016666666666666666,
+            0.041666666666666664
+          ],
+          "halt_dead_frac": 0.04097707493855089,
+          "halt_all_infeasible_rate": 0.018487953047231564
+        }
+      },
+      "family_m6": {
+        "A1_2ndOrder_vs_FlatGCBC": {
+          "mean_diff": 0.09166666666666667,
+          "std_diff": 0.05006056937411526,
+          "ci95_t": [
+            0.05985969835584127,
+            0.12347363497749209
+          ],
+          "n_pos": 12,
+          "n_tie": 0,
+          "n_neg": 0,
+          "p_raw_two_sided": 0.00048828125,
+          "paired_diffs": [
+            0.16,
+            0.06,
+            0.06,
+            0.1,
+            0.01999999999999999,
+            0.04000000000000001,
+            0.06000000000000001,
+            0.10000000000000002,
+            0.13999999999999999,
+            0.18,
+            0.11999999999999998,
+            0.059999999999999984
+          ],
+          "p_holm": 0.0029296875,
+          "pass_alpha_001": true
+        },
+        "A2_2ndOrder_vs_FlatIQEAWR": {
+          "mean_diff": 0.13333333333333333,
+          "std_diff": 0.05210711578231436,
+          "ci95_t": [
+            0.10022605147102281,
+            0.16644061519564385
+          ],
+          "n_pos": 12,
+          "n_tie": 0,
+          "n_neg": 0,
+          "p_raw_two_sided": 0.00048828125,
+          "paired_diffs": [
+            0.2,
+            0.08,
+            0.08,
+            0.14,
+            0.12,
+            0.06000000000000001,
+            0.14,
+            0.10000000000000002,
+            0.15999999999999998,
+            0.24,
+            0.15999999999999998,
+            0.12
+          ],
+          "p_holm": 0.0029296875,
+          "pass_alpha_001": true
+        },
+        "A3_1stOrder_vs_FlatGCBC": {
+          "mean_diff": 0.11333333333333333,
+          "std_diff": 0.08957813586050127,
+          "ci95_t": [
+            0.05641810115998507,
+            0.17024856550668158
+          ],
+          "n_pos": 10,
+          "n_tie": 1,
+          "n_neg": 1,
+          "p_raw_two_sided": 0.001953125,
+          "paired_diffs": [
+            0.07999999999999999,
+            0.06,
+            0.14,
+            0.14,
+            0.1,
+            0.16,
+            0.0,
+            0.14,
+            0.08,
+            0.3,
+            0.2,
+            -0.04000000000000001
+          ],
+          "p_holm": 0.0078125,
+          "pass_alpha_001": true
+        },
+        "A4_2ndOrder_vs_1stOrder": {
+          "mean_diff": -0.021666666666666678,
+          "std_diff": 0.0792961461098759,
+          "ci95_t": [
+            -0.07204903422702325,
+            0.028715700893689893
+          ],
+          "n_pos": 4,
+          "n_tie": 1,
+          "n_neg": 7,
+          "p_raw_two_sided": 0.3935546875,
+          "paired_diffs": [
+            0.08000000000000002,
+            0.0,
+            -0.08,
+            -0.04000000000000001,
+            -0.08000000000000002,
+            -0.11999999999999998,
+            0.06000000000000001,
+            -0.03999999999999998,
+            0.05999999999999997,
+            -0.12,
+            -0.08000000000000004,
+            0.09999999999999999
+          ],
+          "p_holm": 1.0,
+          "pass_alpha_001": false
+        },
+        "A5_HardHALT8_vs_NoHALT8": {
+          "mean_diff": -0.008333333333333333,
+          "std_diff": 0.04628632889335946,
+          "ci95_t": [
+            -0.03774226364999028,
+            0.02107559698332362
+          ],
+          "n_pos": 5,
+          "n_tie": 1,
+          "n_neg": 6,
+          "p_raw_two_sided": 0.623046875,
+          "paired_diffs": [
+            -0.04,
+            0.0,
+            0.02,
+            -0.06,
+            -0.04000000000000001,
+            -0.02,
+            0.01999999999999999,
+            0.04,
+            -0.04,
+            0.08,
+            0.02000000000000001,
+            -0.08
+          ],
+          "p_holm": 1.0,
+          "pass_alpha_001": false
+        },
+        "A6_HardHALT8_vs_FlatGCBC": {
+          "mean_diff": 0.008333333333333333,
+          "std_diff": 0.036639108100829126,
+          "ci95_t": [
+            -0.014946045324763976,
+            0.03161271199143064
+          ],
+          "n_pos": 6,
+          "n_tie": 3,
+          "n_neg": 3,
+          "p_raw_two_sided": 0.53515625,
+          "paired_diffs": [
+            0.0,
+            0.02,
+            0.02,
+            0.060000000000000005,
+            -0.04000000000000001,
+            0.0,
+            0.0,
+            0.06,
+            0.02,
+            0.039999999999999994,
+            -0.01999999999999999,
+            -0.06000000000000001
+          ],
+          "p_holm": 1.0,
+          "pass_alpha_001": false
+        }
+      },
+      "raw_seeds": [
+        {
+          "seed_id": 0,
+          "unsup_val_xy_r2": 0.9191454648971558,
+          "val_macro_viol": 0.030897369608283043,
+          "graph_1st": {
+            "n_edges": 6522,
+            "conn": 0.7437988165680474
+          },
+          "graph_2nd": {
+            "n_edges": 3736,
+            "conn": 0.7253680473372781
+          },
+          "split_conformal": {
+            "sc_u": 0.061533212661743164,
+            "sc_sn": 0.15679605305194855,
+            "q_conf": 2.4899003505706787,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.949999988079071,
+            "holdout_all_trans_coverage": 0.9590999484062195
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.04,
+              "per_task_success": [
+                0.1,
+                0.0,
+                0.1,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.0,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.12,
+              "per_task_success": [
+                0.3,
+                0.0,
+                0.1,
+                0.1,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.2,
+              "per_task_success": [
+                0.5,
+                0.0,
+                0.4,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.2,
+                0.0,
+                0.2,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.04,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.1,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.02446250550506466,
+              "halt_all_infeasible_rate": 0.0104295952276094
+            }
+          }
+        },
+        {
+          "seed_id": 1,
+          "unsup_val_xy_r2": 0.8492593169212341,
+          "val_macro_viol": 0.015200881287455559,
+          "graph_1st": {
+            "n_edges": 6651,
+            "conn": 0.755775147928994
+          },
+          "graph_2nd": {
+            "n_edges": 3710,
+            "conn": 0.7110319526627219
+          },
+          "split_conformal": {
+            "sc_u": 0.06107292324304581,
+            "sc_sn": 0.16204212605953217,
+            "q_conf": 1.8383853435516357,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.9000000357627869,
+            "holdout_all_trans_coverage": 0.8746500015258789
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.02,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.1,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.0,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.1,
+                0.0,
+                0.1,
+                0.0,
+                0.2
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.2,
+                0.0,
+                0.1,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.04,
+              "per_task_success": [
+                0.1,
+                0.0,
+                0.0,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.04,
+              "per_task_success": [
+                0.2,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.07654044612203104,
+              "halt_all_infeasible_rate": 0.03216415363302347
+            }
+          }
+        },
+        {
+          "seed_id": 2,
+          "unsup_val_xy_r2": 0.9082878828048706,
+          "val_macro_viol": 0.03832443058490753,
+          "graph_1st": {
+            "n_edges": 6462,
+            "conn": 0.7358721893491125
+          },
+          "graph_2nd": {
+            "n_edges": 4038,
+            "conn": 0.7813656804733727
+          },
+          "split_conformal": {
+            "sc_u": 0.05930105596780777,
+            "sc_sn": 0.16894030570983887,
+            "q_conf": 2.030562162399292,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.9000000357627869,
+            "holdout_all_trans_coverage": 0.9289999604225159
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.02,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.1,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.0,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.16,
+              "per_task_success": [
+                0.4,
+                0.2,
+                0.1,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.3,
+                0.1,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.02,
+              "per_task_success": [
+                0.1,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.04,
+              "per_task_success": [
+                0.2,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.04938811188811189,
+              "halt_all_infeasible_rate": 0.02397315328349811
+            }
+          }
+        },
+        {
+          "seed_id": 3,
+          "unsup_val_xy_r2": 0.924462080001831,
+          "val_macro_viol": 0.1291486620903015,
+          "graph_1st": {
+            "n_edges": 6867,
+            "conn": 0.7745846153846154
+          },
+          "graph_2nd": {
+            "n_edges": 4062,
+            "conn": 0.7759408284023669
+          },
+          "split_conformal": {
+            "sc_u": 0.05859817564487457,
+            "sc_sn": 0.15901196002960205,
+            "q_conf": 2.463024139404297,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.949999988079071,
+            "holdout_all_trans_coverage": 0.9574999809265137
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.04,
+              "per_task_success": [
+                0.1,
+                0.0,
+                0.1,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.0,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.18000000000000002,
+              "per_task_success": [
+                0.2,
+                0.2,
+                0.2,
+                0.0,
+                0.3
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.14,
+              "per_task_success": [
+                0.4,
+                0.0,
+                0.2,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.16,
+              "per_task_success": [
+                0.3,
+                0.0,
+                0.3,
+                0.0,
+                0.2
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.1,
+              "per_task_success": [
+                0.2,
+                0.0,
+                0.2,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.01930353855594191,
+              "halt_all_infeasible_rate": 0.007956637349151155
+            }
+          }
+        },
+        {
+          "seed_id": 4,
+          "unsup_val_xy_r2": 0.9100250601768494,
+          "val_macro_viol": 0.05038243904709816,
+          "graph_1st": {
+            "n_edges": 6452,
+            "conn": 0.7464
+          },
+          "graph_2nd": {
+            "n_edges": 3888,
+            "conn": 0.7544426035502959
+          },
+          "split_conformal": {
+            "sc_u": 0.05781581252813339,
+            "sc_sn": 0.1603979915380478,
+            "q_conf": 2.0496084690093994,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.949999988079071,
+            "holdout_all_trans_coverage": 0.9103999733924866
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.1,
+              "per_task_success": [
+                0.3,
+                0.0,
+                0.1,
+                0.1,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.0,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.2,
+              "per_task_success": [
+                0.6,
+                0.0,
+                0.1,
+                0.0,
+                0.3
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.12,
+              "per_task_success": [
+                0.3,
+                0.0,
+                0.2,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.1,
+              "per_task_success": [
+                0.2,
+                0.0,
+                0.3,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.06,
+              "per_task_success": [
+                0.3,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.04815955241602769,
+              "halt_all_infeasible_rate": 0.023586709332045323
+            }
+          }
+        },
+        {
+          "seed_id": 5,
+          "unsup_val_xy_r2": 0.9297248125076294,
+          "val_macro_viol": 0.039546869695186615,
+          "graph_1st": {
+            "n_edges": 6648,
+            "conn": 0.7491195266272189
+          },
+          "graph_2nd": {
+            "n_edges": 3808,
+            "conn": 0.7345420118343196
+          },
+          "split_conformal": {
+            "sc_u": 0.06071799620985985,
+            "sc_sn": 0.15743353962898254,
+            "q_conf": 2.0619289875030518,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.949999988079071,
+            "holdout_all_trans_coverage": 0.9102999567985535
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.02,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.1,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.0,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.18,
+              "per_task_success": [
+                0.3,
+                0.1,
+                0.5,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.06000000000000001,
+              "per_task_success": [
+                0.1,
+                0.0,
+                0.1,
+                0.1,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.04,
+              "per_task_success": [
+                0.1,
+                0.0,
+                0.0,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.02,
+              "per_task_success": [
+                0.1,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.060172510970650996,
+              "halt_all_infeasible_rate": 0.02691332179234269
+            }
+          }
+        },
+        {
+          "seed_id": 6,
+          "unsup_val_xy_r2": 0.9065430760383606,
+          "val_macro_viol": 0.02170976623892784,
+          "graph_1st": {
+            "n_edges": 6640,
+            "conn": 0.7651550295857988
+          },
+          "graph_2nd": {
+            "n_edges": 3932,
+            "conn": 0.7504355029585799
+          },
+          "split_conformal": {
+            "sc_u": 0.06149369478225708,
+            "sc_sn": 0.16149428486824036,
+            "q_conf": 2.3723552227020264,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 1.0,
+            "holdout_all_trans_coverage": 0.9621999859809875
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.1,
+                0.0,
+                0.1,
+                0.0,
+                0.2
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.0,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.1,
+                0.1,
+                0.2,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.14,
+              "per_task_success": [
+                0.2,
+                0.0,
+                0.4,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.06000000000000001,
+              "per_task_success": [
+                0.2,
+                0.0,
+                0.1,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.2,
+                0.0,
+                0.1,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.02042086693548387,
+              "halt_all_infeasible_rate": 0.007963709677419354
+            }
+          }
+        },
+        {
+          "seed_id": 7,
+          "unsup_val_xy_r2": 0.9174531102180481,
+          "val_macro_viol": 0.016652913764119148,
+          "graph_1st": {
+            "n_edges": 6823,
+            "conn": 0.7745869822485207
+          },
+          "graph_2nd": {
+            "n_edges": 3911,
+            "conn": 0.7651479289940828
+          },
+          "split_conformal": {
+            "sc_u": 0.0613548718392849,
+            "sc_sn": 0.16029338538646698,
+            "q_conf": 2.323408603668213,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.949999988079071,
+            "holdout_all_trans_coverage": 0.9525499939918518
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.02,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.02,
+              "per_task_success": [
+                0.1,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.16,
+              "per_task_success": [
+                0.2,
+                0.2,
+                0.2,
+                0.1,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.12000000000000002,
+              "per_task_success": [
+                0.4,
+                0.0,
+                0.2,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.04,
+              "per_task_success": [
+                0.2,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.2,
+                0.0,
+                0.1,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.03441251493005648,
+              "halt_all_infeasible_rate": 0.015830920906127904
+            }
+          }
+        },
+        {
+          "seed_id": 8,
+          "unsup_val_xy_r2": 0.9045765399932861,
+          "val_macro_viol": 0.02022576332092285,
+          "graph_1st": {
+            "n_edges": 6844,
+            "conn": 0.8086532544378698
+          },
+          "graph_2nd": {
+            "n_edges": 3932,
+            "conn": 0.7678343195266272
+          },
+          "split_conformal": {
+            "sc_u": 0.05873417109251022,
+            "sc_sn": 0.14758791029453278,
+            "q_conf": 2.6056272983551025,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.949999988079071,
+            "holdout_all_trans_coverage": 0.9419499635696411
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.02,
+              "per_task_success": [
+                0.1,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.0,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.1,
+              "per_task_success": [
+                0.2,
+                0.1,
+                0.0,
+                0.1,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.15999999999999998,
+              "per_task_success": [
+                0.4,
+                0.1,
+                0.2,
+                0.1,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.3,
+                0.0,
+                0.1,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.04,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.1,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.033685319929467564,
+              "halt_all_infeasible_rate": 0.014288899248059345
+            }
+          }
+        },
+        {
+          "seed_id": 9,
+          "unsup_val_xy_r2": 0.8876128196716309,
+          "val_macro_viol": 0.02112271822988987,
+          "graph_1st": {
+            "n_edges": 6777,
+            "conn": 0.7651360946745562
+          },
+          "graph_2nd": {
+            "n_edges": 3815,
+            "conn": 0.7306295857988165
+          },
+          "split_conformal": {
+            "sc_u": 0.06376046687364578,
+            "sc_sn": 0.16764390468597412,
+            "q_conf": 2.4740028381347656,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.8500000238418579,
+            "holdout_all_trans_coverage": 0.9636499881744385
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.06000000000000001,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.1,
+                0.0,
+                0.2
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.0,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.36,
+              "per_task_success": [
+                0.9,
+                0.0,
+                0.4,
+                0.2,
+                0.3
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.24,
+              "per_task_success": [
+                0.5,
+                0.0,
+                0.5,
+                0.0,
+                0.2
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.02,
+              "per_task_success": [
+                0.1,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.1,
+              "per_task_success": [
+                0.3,
+                0.0,
+                0.0,
+                0.2,
+                0.0
+              ],
+              "halt_dead_frac": 0.02252901099789746,
+              "halt_all_infeasible_rate": 0.009663593724729096
+            }
+          }
+        },
+        {
+          "seed_id": 10,
+          "unsup_val_xy_r2": 0.8446133732795715,
+          "val_macro_viol": 0.07426685094833374,
+          "graph_1st": {
+            "n_edges": 6746,
+            "conn": 0.7759124260355029
+          },
+          "graph_2nd": {
+            "n_edges": 3778,
+            "conn": 0.7292828402366864
+          },
+          "split_conformal": {
+            "sc_u": 0.059358127415180206,
+            "sc_sn": 0.15766744315624237,
+            "q_conf": 2.6177361011505127,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.949999988079071,
+            "holdout_all_trans_coverage": 0.9761999845504761
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.2,
+                0.0,
+                0.2,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.04,
+              "per_task_success": [
+                0.2,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.28,
+              "per_task_success": [
+                0.6,
+                0.0,
+                0.1,
+                0.4,
+                0.3
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.19999999999999998,
+              "per_task_success": [
+                0.3,
+                0.0,
+                0.4,
+                0.2,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.04,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.0,
+                0.2,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.06000000000000001,
+              "per_task_success": [
+                0.2,
+                0.0,
+                0.1,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.009538021011877154,
+              "halt_all_infeasible_rate": 0.0030247423927728823
+            }
+          }
+        },
+        {
+          "seed_id": 11,
+          "unsup_val_xy_r2": 0.9029710292816162,
+          "val_macro_viol": 0.06267189979553223,
+          "graph_1st": {
+            "n_edges": 6638,
+            "conn": 0.7598059171597633
+          },
+          "graph_2nd": {
+            "n_edges": 3881,
+            "conn": 0.7544331360946746
+          },
+          "split_conformal": {
+            "sc_u": 0.05743689835071564,
+            "sc_sn": 0.1600169688463211,
+            "q_conf": 1.7069425582885742,
+            "n_scale_eps": 20,
+            "n_cal_eps": 60,
+            "n_holdout_eps": 20,
+            "k_order_stat": 58,
+            "alpha": 0.05,
+            "holdout_ep_coverage": 0.949999988079071,
+            "holdout_all_trans_coverage": 0.8480499982833862
+          },
+          "planners": {
+            "Flat-GCBC": {
+              "mean_success": 0.06000000000000001,
+              "per_task_success": [
+                0.1,
+                0.0,
+                0.2,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "Flat-IQE-AWR": {
+              "mean_success": 0.0,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "1stOrder-Graph-SCG": {
+              "mean_success": 0.02,
+              "per_task_success": [
+                0.1,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-DeBruijn-SCG": {
+              "mean_success": 0.12,
+              "per_task_success": [
+                0.3,
+                0.1,
+                0.1,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-NoHALT8": {
+              "mean_success": 0.08,
+              "per_task_success": [
+                0.3,
+                0.0,
+                0.0,
+                0.0,
+                0.1
+              ],
+              "halt_dead_frac": 0.0,
+              "halt_all_infeasible_rate": 0.0
+            },
+            "2ndOrder-Graph-HardHALT8": {
+              "mean_success": 0.0,
+              "per_task_success": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "halt_dead_frac": 0.0931125,
+              "halt_all_infeasible_rate": 0.04606
+            }
+          }
+        }
+      ]
+    }
+  }
+}

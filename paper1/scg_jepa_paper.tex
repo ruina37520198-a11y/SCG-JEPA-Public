@@ -1,0 +1,1132 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[round]{natbib}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!65!black,
+  pdftitle={SCG-JEPA: Structured Controllable-Geometry Joint-Embedding Predictive Architectures for Verifiable World Models},
+  pdfauthor={SCG-JEPA Research Program}
+}
+
+% Compact wrapping column type for tabularx
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% Theorem environments
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Macros
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\indep}{\perp\!\!\!\perp}
+\newcommand{\sg}{\operatorname{sg}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\essinf}{\operatorname{ess\,inf}}
+\newcommand{\HSIC}{\operatorname{HSIC}}
+\newcommand{\hHSIC}{\widehat{\operatorname{HSIC}}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\relu}{\operatorname{relu}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\med}{\operatorname{med}}
+\newcommand{\blkdiag}{\operatorname{blkdiag}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cN}{\mathcal{N}}
+\newcommand{\cQ}{\mathcal{Q}}
+\newcommand{\cR}{\mathcal{R}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cV}{\mathcal{V}}
+\newcommand{\cX}{\mathcal{X}}
+\newcommand{\cZ}{\mathcal{Z}}
+\newcommand{\cK}{\mathcal{K}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cE}{\mathcal{E}}
+
+\title{\textbf{SCG-JEPA: Structured Controllable-Geometry Joint-Embedding Predictive Architectures for Verifiable World Models}\\
+\large A Falsification-Driven Theoretical and Empirical Research Program (v6.8)}
+
+\author{
+  SCG-JEPA Research Program\\
+  \texttt{Specification v6.8 --- Pre-Registered Internal \& External Benchmarks on AMD RX 9070}
+}
+
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Collapse-free Joint-Embedding Predictive Architectures (JEPAs) such as LeJEPA and LeWorldModel avoid trivial collapse, yet 2026 studies expose seven failure modes (F1--F7): velocity blindness, unstable-mode collapse, manifold mismatch and nuisance leakage, slow-feature hijacking and rare-event suppression, prediction--planning decoupling, content--geometry tension, and bifurcation mean-blurring with counterfactual non-identifiability. We present \textbf{SCG-JEPA (v6.8)}, a falsification-driven program separating proven theorems, axioms, and hypotheses from empirical verdicts. Under a filtration-relative control model, we establish nine scoped results (\texttt{P1--P6}: four tightened literature scopes, five new proofs), including stacked-history anti-smuggling (\texttt{P3b}), shared-disturbance counterfactual bounds (\texttt{P4}), ego shielding (\texttt{P5a}), additive OOD arbitrage (\texttt{P5b}), stepwise-capped Bellman triangle inequality (\texttt{P5c}), and Cartan $\mathrm{SE}(2)$ $C_4$-harmonic equivariance (\texttt{P6}). Across ten script-pre-specified RX~9070 suites ($n=12/16$ seeds; exact sign-flip, Holm $\alpha<0.01$), v6.8 cures bistability and slow collapse, improves reduced-budget 29D AntMaze over matched GCBC by $1.77\times$/$2.96\times$ (2nd-order De Bruijn) and $2.03\times$/$3.43\times$ (1st-order ablation; below full-budget SOTA), and lifts custom colored \texttt{pymunk} Distracting Push-T linear $b\mathrm{Rot}$ $R^2$ from $0.004$ to $0.923$ ($-45.2\%$ enc.\ params, zero labels; $15/16$ passes, all $12/0/0$; subsequent monochrome/cross/official-demo limits in Section~\ref{sec:limitations}). Negative results (archived $\cL_{\mathrm{innov}}$, AntMaze \texttt{A4/A5}, Dist.\ Push-T \texttt{T7}, V5 \texttt{[H5-Adaptive]}) and an exploratory 3-seed slot study (Appendix~\ref{app:mvslot}) are reported explicitly.
+\end{abstract}
+
+% =============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{From Collapse-Free Training to Seven Structural Failure Modes}
+
+Since \citet{lecun2022path} introduced the Joint-Embedding Predictive Architecture (JEPA) and hierarchical world modeling (\textsc{H-JEPA}) as a non-generative alternative to pixel reconstruction, the literature has expanded rapidly: a systematic December 2026 retrieval across arXiv and OpenAlex yields 445 JEPA-related arXiv preprints (346 in 2026 alone, an $>8\times$ year-over-year surge), from which 148 core works chart the progression from \textsc{I-JEPA} \citep{assran2023ijepa} and \textsc{V-JEPA} / \textsc{V-JEPA~2} \citep{bardes2024vjepa,assran2025vjepa2} to heuristic-free collapse prevention in \textsc{LeJEPA} \citep{balestriero2025lejepa} and pixel-to-latent end-to-end world modeling in \textsc{LeWorldModel} \citep{maes2026leworldmodel}.
+
+Yet preventing representational collapse is only necessary---not sufficient---for verifiable physical world models. Independent theoretical counterexamples and empirical audits throughout 2026 expose \textbf{seven structural failure modes (F1--F7)} in the canonical ``single-frame encoder, single latent space, deterministic one-step MSE, isotropic-Gaussian regularization'' recipe (Table~\ref{tab:failure-modes}).
+
+\begin{table}[t]
+\centering
+\caption{Seven documented structural failure modes (\textbf{F1--F7}) of single-space deterministic isotropic-Gaussian JEPA world models (2022--2026 literature synthesis).}
+\label{tab:failure-modes}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{4.1cm}L@{}}
+\toprule
+\textbf{ID} & \textbf{Failure Mode} & \textbf{Key References} & \textbf{Mathematical / Control Root Cause} \\
+\midrule
+\textbf{F1} & Single-frame velocity blindness & \citet{zhang2026velocity} & Static renderings satisfy $x_t \indep v_t \mid (q_t, \xi_t, \eta_t)$; zero \emph{conditional} mutual information $I(E(x_t); v_t \mid q_t, \xi_t, \eta_t)=0$. \\
+\textbf{F2} & Unstable controllable collapse & \citet{toso2026unstable} & Forward MSE + generic anti-collapse admits global optima collapsing unstable controllable modes. \\
+\textbf{F3} & Isotropic mismatch \& leakage & \citet{das2026notisotropic}; \citet{xu2026goodviews}; \citet{nicollier2026beyond} & Norm--direction coupling; soft Gaussian matching admits global counterexamples rewarding retention of independent noise. \\
+\textbf{F4} & Slow hijacking \& rare suppression & \citet{sobal2022slow}; \citet{toso2026bisim}; \citet{byrd2026cfjepa}; \citet{drexel2026predictability} & High-variance slow exogenous distractors dominate variance; point prediction suppresses unpredictable rare anomalies. \\
+\textbf{F5} & Prediction--planning decoupling & \citet{cheung2026onestep}; \citet{liu2026semigroup} & Lower one-step error can correlate at $r=-0.010$ with planning; local errors compound across multi-step rollouts. \\
+\textbf{F6} & Content--geometry tradeoff & \citet{ren2026contentgeometry} & Smooth latent distance maps erase slow manipulated-object states; stop-gradient preserves content while degrading maps. \\
+\textbf{F7} & Mean blurring \& counterfactual limit & \citet{feng2026epicwm}; \citet{balestriero2026counterfactual} & Bifurcations collapse to non-physical means; observational transitions underidentify individual counterfactuals. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Epistemic Discipline: Separating Claim Types from Empirical Statuses}
+
+World-model papers frequently conflate architectural heuristics with identifiability guarantees or mistake non-significance for equivalence. We adopt an explicitly falsification-driven discipline separating \textbf{three claim types} from \textbf{five empirical adjudication statuses}:
+\begin{enumerate}
+  \item \textbf{Three claim types}: \texttt{[Proven]} denotes a theorem, proposition, or counterexample valid under explicitly stated premises with non-extrapolation bounds; \texttt{[Axiom]} denotes a structural architectural prescription grounded in theory and falsification; \texttt{[Hypothesis]} denotes an open closure candidate proposed to cure an observed failure but awaiting isolated experimental confirmation.
+  \item \textbf{Five empirical adjudication statuses}: Every tested claim receives an explicit status---\texttt{Supported}, \texttt{Partial}, \texttt{Confounded/Conditional}, \texttt{Not Supported}, or \texttt{Falsified}---based on independent random seeds as statistical units ($n=12$ or sealed $n=16$), exact paired sign-flip tests (two-sided vs.\ zero; pre-registered one-sided shifted tests vs.\ $+15\,\mathrm{pp}$ for V5 \texttt{P2/S2/S4/S6}) with within-family Holm--Bonferroni control \citep{holm1979simple} at $\alpha < 0.01$, and pre-locked parametric paired-$t$ TOST \citep{schuirmann1987tost}. Initial designs invalidated by GPU evidence are preserved verbatim alongside the revisions they motivated.
+\end{enumerate}
+
+\subsection{Contributions}
+
+\begin{itemize}
+  \item \textbf{Nine rigorously scoped theoretical propositions (Section~\ref{sec:theory}, \texttt{P1--P6})}: We establish a filtration-relative offline/closed-loop system model, tighten the premises of baseline results (\texttt{P1, P2, P3a, P4}), and prove five new propositions: the stacked $m$-frame $A$-invariant quotient anti-smuggling rank theorem (Theorem~\ref{thm:p3b}), collider-free ego sufficiency shielding on exogenous contact-free domains (Proposition~\ref{prop:p5a}), same-horizon additive OOD arbitrage (Proposition~\ref{prop:p5b}), the stochastic stepwise-capped Bellman triangle inequality and least fixed-point theorem with an explicit $\essinf$ lower-continuity counterexample (Theorem~\ref{thm:p5c}), and the \textbf{Cartan moving-frame $\mathrm{SE}(2)=\R^2\rtimes\mathrm{SO}(2)$ factorization, $C_4$ zero-bias, and steerable circular-harmonic equivariance/annihilation theorem (Theorem~\ref{thm:p6})}.
+  \item \textbf{Consistent v6.8 architecture and algorithms (Section~\ref{sec:arch})}: We formulate five structural axioms (\texttt{A1--A5}) and a dual-optimizer specification aligned with Algorithms~\ref{alg:train}--\ref{alg:jhalt}, including the Hellinger-$C_4$ Cartan moving-frame + steerable circular-harmonic instantiation of $s_t^{\mathrm{obj}}$ with paired isotropic RMS normalization for planar rigid bodies (replacing action-conditioned $\cL_{\mathrm{innov}}$, archived as Not Supported), explicit conditional ES switching, parameter-only Flow freezing, alive-first top-$k$ filtering for IEEE-754 monotone $J_{\mathrm{HALT}}^{\mathrm{hard}}$, and 2nd-order offline De Bruijn latent $Q_\omega$ graph subgoal chaining.
+  \item \textbf{Ten complete RX~9070 GPU validation suites (Sections~\ref{sec:protocol}--\ref{sec:experiments})}: We report audited quantitative results across eight controlled suites (V1--V6, V2b, sealed 12-seed V2c, sealed 16-seed V5) plus two sealed 12-seed external suites (official zero-coupling OGBench AntMaze v6.7 Medium/Large and custom zero-overlap \texttt{pymunk} Push-T / Distracting Push-T v6.8, superseding archived v6.7), concluding with an explicit epistemic boundary ledger (Section~\ref{sec:limitations}).
+\end{itemize}
+
+\paragraph{Executive Empirical Highlights.}
+Across eight controlled suites and two sealed external benchmarks (Tables~\ref{tab:master} and~\ref{tab:ledger}), the V1-v4 staged curriculum eliminates bistability ($4/12 \to 12/12$, $p_{\mathrm{holm}}=0.0034$), V2-v4 detached-rollout + warm-start IQE cures slow collapse ($R^2(p): -0.028 \to 0.979$, $p_{\mathrm{holm}}=0.0049$), 12-seed V2c confirms matched-encoder factorization ($R^2_{\mathrm{mlp}}(b): 0.233 \to 0.873/0.882$) and 2nd-order De Bruijn detour planning ($0.000 \to 0.465/0.401$, overall hits $0.395 \to 0.121/0.128$), within our reduced-budget frozen-representation protocol ($2\text{K}$ enc / $5\text{K}$ IQE / $12\text{K}$ policy steps), zero-coupling 29D OGBench AntMaze v6.7 improves over matched \texttt{Flat-GCBC} ($0.3017/0.0467$) by $2.03\times$/$3.43\times$ (\texttt{1stOrder}: $0.6133/0.1600$) and $1.77\times$/$2.96\times$ (\texttt{2ndOrder}: $0.5333/0.1383$, $p_{\mathrm{holm}}\le 0.00781$)---while remaining well below full-budget (1M-step) published OGBench Table~4 baselines on Large (\texttt{GCBC} $24\%$, \texttt{QRL} $75\%$, \texttt{HIQL} $91\%$), zero-overlap Push-T / Distracting Push-T v6.8 ($0/768$ Shapely-verified overlaps, $0.0\,\mathrm{px}$ zero-action ejection, superseding archived v6.7) lifts \texttt{bRot\_lin} to $0.938/0.923$ with $-45.2\%$ encoder parameters and zero labels ($15/16$ at $\alpha<0.01$, all $12/0/0$; Distracting \texttt{T7} $+1.13\,\mathrm{pp}$, $p_{\mathrm{holm}}=0.1274$ Not Supported), 16-seed V5 confirms $+0.2156$ slope and $\kappa=30$ gains $+54.93/+57.47\,\mathrm{pp}$, V4-B recovers rare-event \texttt{EncAUROC} ($0.672 \to 0.846$), and V6-A verifies oracle smooth slope $1.934$ and $11.45\times$ fitted counterfactual gain. Decisive negative and bounded outcomes---archived $\cL_{\mathrm{innov}}$, AntMaze \texttt{A4/A5}, Distracting Push-T \texttt{T7} ($p_{\mathrm{holm}}=0.1274$), joint V5 \texttt{[H5-Adaptive]} ($\kappa=1$ TOST $p=0.8070$), and V2c block-pushing ($0.234$--$0.258$)---are reported alongside all positive results.
+
+% =============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{JEPA Foundations and Collapse-Free End-to-End Training.}
+Following \citet{lecun2022path}, \textsc{I-JEPA} \citep{assran2023ijepa}, \textsc{V-JEPA} \citep{bardes2024vjepa}, and \textsc{V-JEPA~2} \citep{assran2025vjepa2} established latent feature prediction at image and video scale. \citet{balestriero2025gaussian} linked predictive matching with implicit density estimation, leading to \textsc{LeJEPA} \citep{balestriero2025lejepa} (replacing EMA/stop-gradient heuristics with SIGReg), \textsc{LeWorldModel} \citep{maes2026leworldmodel} (end-to-end pixel-to-latent world modeling), \textsc{EB-JEPA} \citep{terver2026ebjepa}, and linearized gradient-flow stability analysis \citep{demelocosta2026drive}. Our work investigates what is required \emph{after} collapse is avoided: dynamical identifiability, planning geometry, and multi-scale control.
+
+\paragraph{Identifiability, Non-Euclidean Geometry, and Counterexamples.}
+\citet{littwin2024noisy} analyzed noise-filtering implicit bias in deep linear self-distillation, while \citet{klindt2026lejepawm} proved linear identifiability for \textsc{LeJEPA} under stationary additive transitions. Conversely, \citet{nicollier2026beyond} established orthogonal recovery on non-Euclidean hyperspheres, \citet{das2026notisotropic} showed practical \textsc{LeJEPA} embeddings are neither isotropic nor improved by strict isotropy, \citet{xu2026goodviews} constructed globally certified counterexamples where soft Gaussian regularization retains independent observation noise, and \citet{ren2026contentgeometry} formalized the tradeoff between decodable object content and smooth planning maps. Our Axioms~\texttt{A1--A2} and experiments V1/V3 directly test these regimes.
+
+\paragraph{Velocity Blindness, Controllability Factorization, and Unstable Modes.}
+\citet{zhang2026velocity} identified the single-frame velocity blind spot; \citet{toso2026bisim} (\textsc{JEPA-Bisim}) and \citet{toso2026unstable} addressed distractor robustness and unstable controllable mode preservation via bisimulation and endpoint inverse dynamics; \citet{byrd2026cfjepa} (\textsc{CF-JEPA}) and \citet{nam2026causaljepa} (\textsc{Causal-JEPA}) explored controllability factorization and object-level masking. We expose the multi-frame visual history smuggling loophole (P0-A) and passive-object inverse shielding (\texttt{P5a}), providing exact linear rank conditions (\texttt{P3b}) and a staged controllability-first curriculum.
+
+\paragraph{Latent Planning, Quasimetrics, Offline Pessimism, and Stochastic World Models.}
+Offline reward-free latent planning was advanced by \textsc{DINO-WM} \citep{zhou2024dinowm}, \textsc{PLDM} \citep{sobal2025pldm}, \citet{terver2025physical}, \textsc{Temporal Straightening} \citep{wang2026straightening}, and \textsc{Semigroup-JEPA} \citep{liu2026semigroup}, yet \citet{cheung2026onestep} demonstrated decoupling between one-step fidelity and planning success. We build upon quasimetric reinforcement learning (\textsc{IQE/QRL}; \citealp{wang2023qrl}), absorbing-state offline pessimism (\textsc{MOReL}; \citealp{kidambi2020morel}), conformal planning shields (\textsc{JEPA-Shield}; \citealp{kim2026jepashield}), stochastic latent models (\textsc{EpicWorldModel}; \citealp{feng2026epicwm}; \textsc{Var-JEPA}; \citealp{gogl2026varjepa}), conditional Flow Matching \citep{lipman2023flowmatching}, and strictly proper Energy Scores \citep{gneiting2007strictly}, while rigorously separating deterministic vs.\ stochastic Bellman regimes.
+
+\paragraph{Hierarchy, Rare Events, Counterfactuals, and Test-Time Adaptation.}
+\textsc{H-JEPA} \citep{zhang2026hjepa} operationalized multi-level visual planning; \citet{drexel2026predictability} exposed predictability bias suppressing rare medical anomalies; \citet{balestriero2026counterfactual} derived counterfactual non-identifiability and smooth $O(h^2)$ estimation; \citet{zhang2026jepattt} (\textsc{JEPA-TTT}) introduced persistent test-time adaptation under dynamics shifts; and Slow Feature Analysis (SFA; \citealp{wiskott2002sfa}) provides unsupervised timescale extraction. Benchmarks V4, V5, and V6 evaluate each mechanism under strict statistical controls.
+
+% =============================================================================
+\section{Formal System Model and Nine Proven Propositions}
+\label{sec:theory}
+
+\subsection{Filtration-Relative Controlled Stochastic Dynamical System}
+
+Consider a discrete-time partially observed controlled stochastic system with step size $h > 0$ and true latent state $w_t = (q_t, v_t, \xi_t, \eta_t) \in \cQ \times \cV \times \Xi \times \mathcal{H}$. Define the \emph{controllable state} $c_t := (q_t, v_t, \xi_t)$, partitioned into fast ego dynamics $c_t^{\mathrm{ego}} = (q_t, v_t)$ and controllable environment objects $\xi_t = q_t^{\mathrm{obj}}$, while $\eta_t$ denotes action-independent exogenous nuisances. Let $\cF_t := \sigma(w_{0:t}, x_{0:t-1}, a_{0:t-1})$ denote the pre-observation filtration. State transitions and static observations follow
+\begin{equation}
+\label{eq:system-model}
+  c_{t+1} = F_c(c_t, a_t, \delta_t), \qquad
+  \eta_{t+1} = F_u(\eta_t, \nu_t), \qquad
+  x_t = g(q_t, \xi_t, \eta_t, \varepsilon_t),
+\end{equation}
+with single-frame static conditional independence $x_t \indep v_t \mid (q_t, \xi_t, \eta_t)$.
+
+\begin{assumption}[Filtration-Relative Offline vs.\ Closed-Loop Separation]
+\label{assump:filtration}
+To avoid the contradiction of assuming $a_t \indep \varepsilon_{0:t}$ under closed-loop feedback, we separate two regimes:
+\begin{enumerate}
+  \item \textbf{Offline Excitation Collection}: $c_0 \indep \eta_0$; actions $a_t$ follow independent random or known exploratory policies; innovations $(\delta_t, \nu_t, \varepsilon_t)$ are mutually independent with $\varepsilon_t \indep (w_{0:t}, a_{0:t-1})$, $\nu_t \indep (c_{0:t}, a_{0:t})$, and $p(\delta_t \mid c_t, a_t)$ invariant to $\eta_t$.
+  \item \textbf{Closed-Loop Evaluation}: $a_t = \pi(x_{0:t}, a_{0:t-1})$ may depend arbitrarily on history; only future innovations $(\delta_t, \nu_t, \varepsilon_{t+1})$ are required to be independent of $\cF_t \vee \sigma(x_t, a_t)$.
+\end{enumerate}
+\end{assumption}
+
+\begin{remark}[Survivorship and Selection Bias Boundary]
+\label{rem:survivorship}
+Any early termination or window-selection event depending jointly on $(c_t, \eta_t)$ can break $c_t \indep \eta_t$ in empirical replay buffers. Stratifying by episode step $t$ eliminates cross-time mixing but \emph{cannot} remove within-stratum joint selection (e.g., conditioning on $c_t = \eta_t$ at fixed $t$), nor detect deterministic exogenous phases whose conditional variance at fixed $t$ vanishes. Strict offline independence therefore requires independent initial states together with non-selective exploration and window inclusion (if Inverse Probability of Censoring Weighting, IPCW, is used, strict positivity must also hold).
+\end{remark}
+
+\subsection{Baseline Proven Propositions (\texttt{[Proven P1, P2, P3a, P4]})}
+
+\begin{proposition}[\texttt{[Proven P1]}: Single-Frame Velocity Blindness and Unknown-Input Observability]
+\label{prop:p1}
+If $x_t \indep v_t \mid (q_t, \xi_t, \eta_t)$ and $\Var(v_t \mid q_t, \xi_t, \eta_t) > 0$, then for every measurable single-frame encoder $E : \cX \to \cZ$, the \emph{conditional} mutual information vanishes: $I(E(x_t); v_t \mid q_t, \xi_t, \eta_t) = 0$. For pure visual history encoders $E_\theta(x_{t-m+1:t})$, one must distinguish \emph{unknown-input state observability} (recovering $w_0$ alone from $y_{0:m-1}$ regardless of unknown $a_{0:m-2}$, i.e., $y_{0:m-1}(w_0, a_{0:m-2}) = 0 \implies w_0 = 0$, which still permits $w_0 = 0$ with $a_{0:m-2} \neq 0$) from strictly stronger \emph{joint state--input observability} ($y_{0:m-1}(w_0, a_{0:m-2}) = 0 \implies (w_0, a_{0:m-2}) = (0, 0)$); recovering velocity alone can require even less. As an explicit counterexample refuting even the weaker \emph{unknown-input state observability}, in $w_{t+1} = \diag(1.15, 0.85)w_t + [1,1]^\top a_t$ with $C = [1, 1]$, nonzero initial state $w_0 = (1,-1)^\top \neq 0$ under constant input $a_t \equiv -0.15$ yields the \textbf{nonzero stationary trajectory} $w_t \equiv (1,-1)^\top$ satisfying $C w_t \equiv 0$ for all $t \ge 0$, strictly indistinguishable from $(w_0, a_t) \equiv (0, 0)$ by any visual-only window.
+\end{proposition}
+
+\begin{proposition}[\texttt{[Scoped Literature Synthesis P2]}: Distribution-Matching Identifiability Scope]
+\label{prop:p2}
+As established in the cited literature (no new proof is claimed here), linear identifiability under Gaussian regularization \citep{klindt2026lejepawm} and orthogonal recovery on hyperspheres \citep{nicollier2026beyond} rely on population global optimality and exact marginal manifold matching. Under finite-weight soft Gaussian regularization with independent observation nuisances, globally certified counterexamples retain nuisance variance and break rotational uniqueness \citep{xu2026goodviews}.
+\end{proposition}
+
+\begin{proposition}[\texttt{[Proven P3a]}: Memoryless Inverse Dynamics vs.\ P0-A History Smuggling]
+\label{prop:p3a}
+For controllable LTI dynamics $w_{t+1} = A w_t + B a_t$ ($w_t \in \R^n, a_t \in \R^{d_a}$) with a memoryless linear encoder $z_t = F w_t \in \R^{d_c}$ (latent controllable dimension $d_c$) and affine endpoint decoder $D(z_t, z_{t+H}) = a_{t:t+H-1}$, full action support and $\rank(F\cC_H) = d_a H \le \min(d_c, n)$ guarantee injectivity of $F$ on the $H$-step reachable subspace \citep{toso2026unstable}. However, both adjacent single-step decoding ($H=1$) and stacked multi-frame visual history encoding admit collapsing counterexamples: in our \textbf{P0-A counterexample} ($n=2, d_a=1, m=2, H=2$), a stacked encoder $z_t = (P w_{t-1}, P w_t)$ retaining only a 1D stable projection $P$ carries two equations in $z_{t+2} = (P w_{t+1}, P w_{t+2})$ that invert $(a_t, a_{t+1})$ with zero inverse error while discarding the unstable mode completely.
+\end{proposition}
+
+\begin{proposition}[\texttt{[Proven P4]}: Counterfactual Lower Bound and Shared-Disturbance $O(h^2)$ Decomposition]
+\label{prop:p4}
+\citet{balestriero2026counterfactual} establish that observational transition data alone cannot generally identify individual counterfactuals and derive small-step $O(h^2)$ counterfactual difference error bounds under shared noise. Refining that decomposition explicitly to separate finite-sample mean-estimation contrast from the oracle remainder, suppose potential outcomes share a \textbf{common disturbance realization $U$} across factual and counterfactual arms, $Y_h(a) = F(Z, a, U, h)$, satisfy standard causal identifiability premises (\emph{consistency} $Y_h^{\mathrm{obs}} = Y_h(A)$, \emph{conditional exchangeability / ignorability} $U \indep A \mid Z$, and \emph{overlap / action-contrast support}), and admit a first-order separable expansion $Y_h(a) = Z + h(f(Z, a) + g(Z, U)) + R_h(Z, a, U)$ obeying either of two \textbf{logically non-equivalent sufficient remainder bounds}:
+\[
+  \text{(a) }\sup_{z, a}\big(\E[\|R_h(z, a, U)\|^2 \mid Z = z]\big)^{1/2} \le C h^2
+  \qquad\text{or}\qquad
+  \text{(b) }\Big\|\sup_{a\in\cA}\|R_h(Z, a, U)\|_2\Big\|_{L^2} \le C h^2,
+\]
+where $C < \infty$ is independent of $h \in (0, h_0]$ (and of $z, a$ in~(a)). Define the true conditional expectation $m_h(z, a) := \E[Y_h(a) \mid Z = z] = \E[Y_h^{\mathrm{obs}} \mid Z = z, A = a]$, its learned estimator $\widehat{m}_h(z, a)$, and the estimation error $e_h(z, a) := \widehat{m}_h(z, a) - m_h(z, a)$. Under conditional ignorability $U \indep A \mid Z$, the tower property implies $\|R_h(Z, A, U)\|_{L^2} \le C h^2$ and $\|R_h(Z, a', U)\|_{L^2} \le C h^2$ for any $Z$-dependent factual action $A$ (with fixed-intervention pairs $(a, a')$ recovered as the special case $A \equiv a$), and $L^2$ contraction of conditional expectation yields $\|R_h(Z, A, U) - \E[R_h(Z, A, U) \mid Z, A]\|_{L^2} \le C h^2$ and $\|R_h(Z, a', U) - \E[R_h(Z, a', U) \mid Z]\|_{L^2} \le C h^2$. Hence the conditional-expectation difference estimator $\widehat{T}_R(a') := Y_h^{\mathrm{obs}} + \widehat{m}_h(Z, a') - \widehat{m}_h(Z, A)$ obeys the explicit decomposition
+\begin{equation}
+\label{eq:p4-bound}
+  \|\widehat{T}_R(a') - Y_h(a')\|_{L^2}
+  \le \underbrace{2 C h^2}_{\text{oracle irreducible remainder}}
+    + \underbrace{\|e_h(Z, a') - e_h(Z, A)\|_{L^2}}_{\text{finite-sample estimation contrast}}.
+\end{equation}
+\end{proposition}
+
+\begin{remark}[Necessity of Shared $U$ and Separation of Estimation Error]
+\label{rem:p4-shared}
+Identical \emph{marginal} disturbance laws do \emph{not} suffice for \eqref{eq:p4-bound}: if $Y_h(a) = h(a + U_a)$ with independent Rademacher perturbations $U_a, U_{a'} \in \{\pm 1\}$, then even under exact randomization and zero mean-estimation error ($e_h \equiv 0$), the individual counterfactual contrast error is $\|h(U_a - U_{a'})\|_{L^2} = \sqrt{2}\,h \neq O(h^2)$. Furthermore, \eqref{eq:p4-bound} yields overall $O(h^2)$ scaling \emph{only} when the estimation contrast $\|e_h(Z, a') - e_h(Z, A)\|_{L^2}$ also shrinks at $O(h^2)$; in finite samples the estimation contrast typically dominates at small $h$ (as verified empirically in Section~\ref{sec:v6}). Notice also that conditions~(a) and~(b) in Proposition~\ref{prop:p4} are logically incomparable: taking $\cA = [0,1]$, $U \sim \mathrm{Unif}[0,1]$ independent of $Z$, and the unbounded integrable kernel $R_h(z,a,U) = h^2 |U - a|^{-1/4}\mathbf{1}\{U \neq a\}$ satisfies~(a) with $C = 2^{3/4}$ (since $\E[|U-a|^{-1/2}] = \int_0^1 |u-a|^{-1/2}\,du = 2(\sqrt{a} + \sqrt{1-a}) \le 2\sqrt{2}$ for every $a\in[0,1]$) yet violates~(b) for every finite $C$ ($\sup_{a\in[0,1]} |R_h(z,a,U)| = \infty$ for every $U\in[0,1]$), whereas $R_h(Z,a,U)=h^2 Z$ with unbounded $Z\sim\mathrm{Exp}(1)$ satisfies~(b) with $C=\sqrt{2}$ yet violates~(a) ($\sup_z h^2 z=\infty$). The $O(h^2)$ oracle protection likewise breaks under rigid-body collisions, coordinate folding, multiplicative action--noise coupling, or independent stochastic flow sampling.
+\end{remark}
+
+\subsection{Exact Anti-Smuggling Rank Theorem for Stacked Linear History (\texttt{[Proven P3b]})}
+
+To close the P0-A loophole rigorously in the linear LTI regime, we prove an exact rank characterization separating fixed-system geometry from uniform dimension-only certificates.
+
+\begin{theorem}[\texttt{[Proven P3b]}: Exact Anti-Smuggling Rank Condition for Stacked $m$-Frame $A$-Invariant Quotients]
+\label{thm:p3b}
+Consider a controllable LTI system $w_{t+1} = A w_t + B a_t$ ($w_t \in \R^n$, $a_t \in \R^{d_a}$, $\rank(B) = d_a$). Assume that conditioned on the fixed complete past window $z_t$ (together with $w_t$), the future action sequence $a_{t:t+H-1} \in \R^{d_a H}$ has full-dimensional conditional support (preventing past history $z_t$ from leaking future actions). Fix integers $H \ge m \ge 1$, let $k := H - m + 1 \ge 1$, and denote $\cC_k := [A^{k-1}B, \dots, AB, B]$. Let the stacked $m$-frame linear encoder be $z_t = (P w_{t-m+1}, \dots, P w_t)$, where $P \in \R^{r \times n}$ ($\rank(P) = r \le n$) defines an $r$-dimensional $A$-invariant quotient ($P A = A_P P$, i.e., $A \ker(P) \subseteq \ker(P)$). Then:
+\begin{enumerate}
+  \item \textbf{Exact Block-Elimination Rank Formula}:
+  \begin{equation}
+  \label{eq:p3b-rank}
+    \rank\!\left(\frac{\partial z_{t+H}}{\partial a_{t:t+H-1}}\right)
+    = \rank(P \cC_k) + (m - 1)\rank(P B)
+    \le \min(r,\, k d_a) + (m - 1)\min(r, d_a).
+  \end{equation}
+  \item \textbf{Full-State Solvability ($r = n$)}: An affine endpoint decoder $D(z_t, z_{t+H}) = a_{t:t+H-1}$ recovers all $d_a H$ actions if and only if $\rank(\cC_k) = k d_a \le n$ and $\rank(B) = d_a$.
+  \item \textbf{Fixed-System Exact Anti-Smuggling Condition}: Under full-state solvability, no proper $A$-invariant quotient $P$ ($\ker(P) \neq \{0\}$) can exactly reconstruct $a_{t:t+H-1}$ if and only if every nonzero $A$-invariant subspace $K = \ker(P)$ satisfies
+  \begin{equation}
+  \label{eq:p3b-fixed}
+    K \cap \im(\cC_k) \neq \{0\}
+  \end{equation}
+  (since $\im(B) \subseteq \im(\cC_k)$, any intersection $K \cap \im(B) \neq \{0\}$ is already subsumed by~\eqref{eq:p3b-fixed}).
+  \item \textbf{Uniform Dimension Certificate}: Certifying anti-smuggling across \emph{all} full-rank systems via the dimension upper bound $r + (m-1)d_a < d_a H \le n + (m-1)d_a$ alone holds if and only if
+  \begin{equation}
+  \label{eq:p3b-uniform}
+    d_a \mid n \qquad \text{with unique integer horizon} \qquad H_{\mathrm{inv}} = \frac{n}{d_a} + m - 1,
+  \end{equation}
+  paired with $\rank(\cC_{n/d_a}) = n$ and $\rank(B) = d_a$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Write the terminal window $z_{t+H} = (P w_{t+H-m+1}, \dots, P w_{t+H})^\top$. For each $j = 1, \dots, m - 1$, apply the invertible lower-triangular block row operation
+\[
+  P w_{t+H-j+1} - A_P P w_{t+H-j} = P(w_{t+H-j+1} - A w_{t+H-j}) = P B a_{t+H-j},
+\]
+using $P A = A_P P$. Because the top block $P w_{t+k} = P A^k w_t + P \cC_k a_{t:t+k-1}$ depends solely on $a_{t:t+k-1}$ while each transformed lower block isolates $P B a_{t+k+j-1}$, the transformed Jacobian is block-diagonal: $\blkdiag(P\cC_k, P B, \dots, P B)$, yielding \eqref{eq:p3b-rank}. Setting $r = n$ gives Part~2. Under full-state solvability ($\rank(\cC_k) = k d_a$, $\rank(B) = d_a$), a proper quotient drops total rank strictly below $d_a H = k d_a + (m-1)d_a$ if and only if $\rank(P\cC_k) < \rank(\cC_k)$ or $\rank(PB) < \rank(B)$, which is equivalent to \eqref{eq:p3b-fixed}, proving Part~3. Finally, requiring $r + (m-1)d_a < k d_a + (m-1)d_a \le n + (m-1)d_a$ for every $r \le n - 1$ reduces to $n - 1 < k d_a \le n \iff k d_a = n$, proving \eqref{eq:p3b-uniform}.
+\end{proof}
+
+\begin{example}[Why $d_a \mid n$ Is Not Necessary for Every Fixed System]
+\label{ex:nilpotent}
+Take $n = 3, d_a = 2, m = H = 2$ ($k = 1$), nilpotent shift $A e_3 = e_2, A e_2 = e_1, A e_1 = 0$, and $B = [e_1, e_3]$. The system is controllable and full-state solvable ($\rank(\cC_1) + \rank(B) = 2 + 2 = 4 = d_a H$). Every nonzero $A$-invariant subspace $K$ of this nilpotent operator contains the eigenvector $e_1 \in \im(B)$, forcing $\rank(PB) \le 1$ and window rank $\le 2 < 4$. Thus every proper $A$-invariant quotient is blocked even though $2 \nmid 3$.
+\end{example}
+
+\begin{remark}[Non-Extrapolation Scope of Theorem~\ref{thm:p3b}]
+Theorem~\ref{thm:p3b} applies strictly to linear LTI systems and linear $A$-invariant quotient projections ($PA = A_P P$). Non-$A$-invariant framewise projections (e.g., observing position only via $F=[1,0]$) can reconstruct additional state via $[F; FA; \dots; FA^{m-1}]$ and fall outside this smuggling class; likewise, Theorem~\ref{thm:p3b} does \emph{not} prove identifiability for nonlinear deep visual encoders.
+\end{remark}
+
+\subsection{Collider-Free Ego Sufficiency Shielding (\texttt{[Proven P5a]})}
+
+When forward multi-step gradients are detached from the encoder to cure slow-feature collapse, passive environment objects face an information-theoretic blind spot. Crucially, conditioning on a post-hoc non-contact event $\cE_{\mathrm{contact}}^c$ is mathematically invalid due to collider bias.
+
+\begin{remark}[1-Bit Post-Hoc Collider Counterexample]
+Let $A, O \in \{0, 1\}$ be independent fair coins with constant ego state and contact defined as $A = O$. Conditioning on the post-hoc non-contact event $\cE_{\mathrm{contact}}^c = \{A \neq O\}$ opens the collider $A \to \cE_{\mathrm{contact}} \leftarrow O$, yielding $I(A; O \mid \cE_{\mathrm{contact}}^c) = 1\text{ bit} \neq 0$.
+\end{remark}
+
+\begin{proposition}[\texttt{[Proven P5a]}: Ego Sufficiency Shielding on Exogenous Contact-Free Domains]
+\label{prop:p5a}
+Let $\cR_{\mathrm{free}} \subseteq \cQ^{\mathrm{ego}} \times \cQ^{\mathrm{obj}}$ be an \emph{exogenously fixed} (action-independent) initial domain on which no feasible action sequence $a_{t:t+H-1} \in \cA^H$ can induce contact (e.g., $\|q_t^{\mathrm{ego}} - q_t^{\mathrm{obj}}\| > H v_{\max} + r_{\mathrm{contact}}$). Assume that on $E_{\mathrm{free}} := \{(q_t^{\mathrm{ego}}, q_t^{\mathrm{obj}}) \in \cR_{\mathrm{free}}\}$:
+\begin{enumerate}
+  \item The ego transition likelihood factorizes free of $q_t^{\mathrm{obj}}$:
+  \[
+    p\!\big(q_{t+1:t+H}^{\mathrm{ego}} \mid q_t^{\mathrm{ego}}, q_t^{\mathrm{obj}}, a_{t:t+H-1}\big)
+    = p\!\big(q_{t+1:t+H}^{\mathrm{ego}} \mid q_t^{\mathrm{ego}}, a_{t:t+H-1}\big).
+  \]
+  \item Offline exploration satisfies $a_{t:t+H-1} \indep q_t^{\mathrm{obj}} \mid (q_t^{\mathrm{ego}}, E_{\mathrm{free}})$.
+\end{enumerate}
+Then the endpoint inverse conditional mutual information vanishes identically:
+\begin{equation}
+\label{eq:p5a}
+  I\!\Big(a_{t:t+H-1};\; q_t^{\mathrm{obj}} \;\Big|\; q_t^{\mathrm{ego}},\, q_{t+H}^{\mathrm{ego}},\, E_{\mathrm{free}}\Big) = 0.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Marginalizing intermediate ego states in Assumption~1 yields $p(q_{t+H}^{\mathrm{ego}} \mid q_t^{\mathrm{ego}}, q_t^{\mathrm{obj}}, a_{t:t+H-1}, E_{\mathrm{free}}) = p(q_{t+H}^{\mathrm{ego}} \mid q_t^{\mathrm{ego}}, a_{t:t+H-1}, E_{\mathrm{free}})$. Combining this invariance with Assumption~2 via Bayes' rule implies that $p(a_{t:t+H-1} \mid q_t^{\mathrm{ego}}, q_{t+H}^{\mathrm{ego}}, q_t^{\mathrm{obj}}, E_{\mathrm{free}})$ does not depend on $q_t^{\mathrm{obj}}$, establishing \eqref{eq:p5a}.
+\end{proof}
+
+\noindent\textbf{Strict Boundary.} Proposition~\ref{prop:p5a} provides an exact theoretical lens for the collapse of block representation $R^2(b) \in [0.056, 0.156]$ under detached forward dynamics in V2-v4, but does \emph{not} extrapolate to general dynamic non-contact trajectories, lossy compressed visual endpoints, or terminal object states $q_{t+H}^{\mathrm{obj}}$.
+
+\subsection{Additive OOD Arbitrage and Stochastic Stepwise-Capped Bellman Geometry}
+
+\begin{proposition}[\texttt{[Proven P5b]}: Same-Horizon Additive OOD Wall-Teleportation Arbitrage]
+\label{prop:p5b}
+Fix a common planning horizon $H \ge 1$, penalty weight $\lambda_{\mathrm{ood}} \ge 0$, terminal quasimetric $Q_\omega$, and additive cost $J_{\mathrm{add}}(\mathbf{a}) = \sum_{h=0}^{H-1} \big(c_{\mathrm{step}} + \lambda_{\mathrm{ood}} u_h(\hat{s}_h, a_h)\big) + Q_\omega(\hat{s}_H, g)$ with $0 \le u_h \le u_{\max}$. Comparing a legal detour sequence $\mathbf{a}^{\mathrm{leg}}$ against an illegal sequence $\mathbf{a}^{\mathrm{ill}}$ incurring $k_{\mathrm{wall}} \le H$ out-of-support wall steps $\mathcal{I}_{\mathrm{wall}}$, whenever
+\begin{equation}
+\label{eq:p5b}
+  \lambda_{\mathrm{ood}} \left(k_{\mathrm{wall}} u_{\max} + \sum_{h \notin \mathcal{I}_{\mathrm{wall}}} u_h^{\mathrm{ill}} - \sum_{h=0}^{H-1} u_h^{\mathrm{leg}}\right)
+  < Q_\omega(\hat{s}_H^{\mathrm{leg}}, g) - Q_\omega(\hat{s}_H^{\mathrm{ill}}, g),
+\end{equation}
+we have $J_{\mathrm{add}}(\mathbf{a}^{\mathrm{ill}}) < J_{\mathrm{add}}(\mathbf{a}^{\mathrm{leg}})$: the illegal wall-crossing sequence strictly beats the same-horizon legal detour. Even as $\lambda_{\mathrm{ood}} \to \infty$, finite-sample approximate optimizers (such as CEM) are not guaranteed to discover a legal sequence.
+\end{proposition}
+
+\begin{proof}
+Since $\lambda_{\mathrm{ood}} \ge 0$ and $u_h \le u_{\max}$, bound $J_{\mathrm{add}}(\mathbf{a}^{\mathrm{ill}}) \le H c_{\mathrm{step}} + k_{\mathrm{wall}}\lambda_{\mathrm{ood}}u_{\max} + \lambda_{\mathrm{ood}}\sum_{h\notin \mathcal{I}_{\mathrm{wall}}} u_h^{\mathrm{ill}} + Q_\omega(\hat{s}_H^{\mathrm{ill}}, g)$ and subtract $J_{\mathrm{add}}(\mathbf{a}^{\mathrm{leg}})$; canceling $H c_{\mathrm{step}}$ yields \eqref{eq:p5b}.
+\end{proof}
+
+\begin{theorem}[\texttt{[Proven P5c]}: Triangle Inequality and Least Fixed Point for Stochastic Stepwise-Capped Bellman Operators]
+\label{thm:p5c}
+Let $\cS$ be a measurable state space, $\cA(x)$ a goal-independent nonempty action set, $P(\cdot \mid x, a)$ a goal-independent transition kernel, $c(x, a) \ge 0$ a nonnegative step cost, and $C > 0$ a cap. Suppose a \textbf{goal-independent} risk/expectation functional $\rho$ (defined on bounded measurable random variables, with iterates $V_k(\cdot, z)$ measurable at each step) satisfies: (i)~\emph{monotonicity} ($\xi \le \eta\ \text{a.s.} \implies \rho(\xi) \le \rho(\eta)$), (ii)~\emph{translation equivariance} ($\rho(\xi + \alpha) = \rho(\xi) + \alpha$ for all $\alpha \in \R$), and (iii)~\emph{zero normalization} ($\rho(0) = 0$). Starting from $V_0 \equiv 0$, define $T$ explicitly separating diagonal and off-diagonal pairs:
+\begin{equation}
+\label{eq:p5c-op}
+  (T V)(x, z) :=
+  \begin{cases}
+    0, & x = z, \\
+    \min\!\left\{C,\; \inf_{a \in \cA(x)} \big[c(x, a) + \rho\big(V(X', z)\big)\big]\right\}, & x \neq z,
+  \end{cases}
+  \qquad V_{k+1} := T V_k.
+\end{equation}
+\begin{enumerate}
+  \item \textbf{Universal Triangle Inequality of the Pointwise Limit}: Under (i)--(iii) alone, $0 \le V_k \le V_{k+1} \le C$, and the pointwise limit $D_C^*(x, z) := \lim_{k\to\infty} V_k(x, z)$ satisfies $D_C^*(x, z) \le D_C^*(x, y) + D_C^*(y, z)$ for all $(x, y, z) \in \cS^3$.
+  \item \textbf{Sufficient Conditions for Least Non-Negative Fixed Point}: If additionally (iv)~actions are finite ($1 \le |\cA(x)| < \infty$) \emph{and} (v)~each conditional functional $\rho$ is \emph{continuous from below} on uniformly bounded non-decreasing sequences ($0 \le \xi_k \uparrow \xi \le C \implies \rho(\xi_k) \uparrow \rho(\xi)$, satisfied by $\E$ and pure-transition Expectiles $\mathcal{E}_\tau$ for $\tau \in (0,1)$ via dominated convergence), then $D_C^* = T D_C^*$ and $D_C^* \le W$ for every measurable non-negative fixed point $W = T W \ge 0$. (Conditions (iv)--(v) are \emph{sufficient}, not necessary.)
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Monotonicity, $c \ge 0$, and $\rho(0)=0$ yield $0 \le V_k \le V_{k+1} \le C$ by induction. For the triangle inequality, all three degenerate cases hold trivially because $V_{k+1}(u, u) = 0$ and $V_{k+1} \ge 0$: if $x = z$, then $0 \le V_{k+1}(x, y) + V_{k+1}(y, x)$; if $x = y$, then $V_{k+1}(x, z) = 0 + V_{k+1}(y, z)$; and if $y = z$, then $V_{k+1}(x, z) = V_{k+1}(x, y) + 0$. Now assume $x, y, z$ are pairwise distinct (so the off-diagonal Bellman update applies to both $V_{k+1}(x, z)$ and $V_{k+1}(x, y)$), and assume inductively that $V_k(x', z) \le V_k(x', y) + V_k(y, z)$. Because $V_k(y, z)$ is constant with respect to $X' \sim P(\cdot \mid x, a)$ and $\rho$ is goal-independent, (i)--(ii) give $c(x, a) + \rho(V_k(X', z)) \le c(x, a) + \rho(V_k(X', y)) + V_k(y, z)$ for all $a \in \cA(x)$. Taking $\inf_a$, applying $\min(C, u + v) \le \min(C, u) + v$ for $v \ge 0$, and using $V_k(y, z) \le V_{k+1}(y, z)$ completes the induction; taking $k \to \infty$ proves Part~1. Under (iv)--(v), because finite limits of monotone non-decreasing bounded sequences (distinct from general $\limsup$) commute with finite $\min_a$, we obtain $\lim_{k\to\infty}(TV_k) = T(\lim_{k\to\infty} V_k) = T D_C^*$. Finally, for any non-negative fixed point $W = T W \ge 0$, $V_0 \equiv 0 \le W$ and monotonicity give $V_k \le W$ for all $k$, hence $D_C^* \le W$.
+\end{proof}
+
+\begin{example}[Finite Actions Without Lower-Continuity Fail Fixed-Point Closure]
+\label{ex:essinf}
+Let $C = 1$, $|\cA| = 1$, and $\rho = \essinf$. From the root, a single action transitions with probability $2^{-n}$ ($n \in \N$) to an $n$-step zero-cost chain terminating in a $c = 1$ trap. For every finite $k$, $V_k(\mathrm{root}) = 0$, hence $V_\infty(\mathrm{root}) = 0$; yet every chain converges pointwise to $1$, giving $(T V_\infty)(\mathrm{root}) = 1 \neq 0$. Similarly, an infinite action set selecting arbitrary $n$-step free chains violates $V_\infty = T V_\infty$.
+\end{example}
+
+\begin{example}[Static Marginal Quantiles and Offline Expectile Bias]
+\label{ex:median}
+For independent $X, Y \sim \operatorname{Bernoulli}(0.4)$, $\med(X) = \med(Y) = 0$, yet $\Prob(X + Y \ge 1) = 0.64 > 0.5 \implies \med(X + Y) = 1 > 0 + 0$. Furthermore, in offline RL, applying an Expectile $\mathcal{E}_\tau$ directly to $(s, a, s')$ conflates action optimization with stochastic transition optimism; even two-stage conditional Expectile backup over behavior support $\supp(\mu(\cdot \mid s))$ \emph{can} be biased relative to $\min_a$ at finite $\tau \in (0, 1)$ whenever actions in support differ in cost, and approaches only the behavior-support $\essinf$ as $\tau \to 0^+$ (not the unconstrained global minimum).
+\end{example}
+
+\subsection{Cartan Moving-Frame $\mathrm{SE}(2)=\R^2\rtimes\mathrm{SO}(2)$ Factorization and Steerable Harmonics (\texttt{[Proven P6]})}
+
+To resolve the unsupervised $\mathrm{SO}(2)$ rotational blind spot exposed in v6.6 (\texttt{bRot} $\approx 0.00$--$0.11$) without labels or synthetic rotation augmentation, we prove a semidirect-product factorization and exact discrete circular-harmonic theorem.
+
+\begin{theorem}[\texttt{[Proven P6]}: Cartan Moving-Frame $\mathrm{SE}(2)$ Reduction, $C_4$ Zero Bias, and Raw Steerable Harmonic Equivariance]
+\label{thm:p6}
+Consider planar rigid-body scenes under $\mathrm{SE}(2) = \R^2 \rtimes \mathrm{SO}(2)$ with ego position $p \in \R^2$, object centroid $b \in \R^2$, and object orientation $\theta \in \mathbb{S}^1$ ($u_{\mathrm{obj}}(\theta) := (\cos\theta, \sin\theta)^\top$).
+\begin{enumerate}
+  \item \textbf{Global Origin Representation Ambiguity and Moving-Frame Reduction}: Under an origin-centered global rotation $R_\alpha \in \mathrm{SO}(2)$, $(p, b, \theta) \mapsto (R_\alpha p, R_\alpha b, \theta + \alpha)$, so all four unit bearings $u_{\mathrm{obj}}(\theta)$, $b/\|b\|$ ($b \neq 0$), $p/\|p\|$ ($p \neq 0$), and $(b-p)/\|b-p\|$ ($b \neq p$) transform under the \emph{identical} irreducible representation $\rho_1(\alpha) = R_\alpha$. Hence global origin-centered $\mathrm{SO}(2)$ equivariance alone cannot separate intrinsic object orientation from extrinsic positional bearings. Conversely, given an $\mathrm{SE}(2)$-equivariant moving frame $\mu : \cX \to \R^2$ satisfying $\mu(T_t R_\alpha \cdot x) = R_\alpha \mu(x) + t$, the centered local glimpse $g(x) := T_{-\mu(x)} \cdot x$ is strictly invariant to pure translations ($g(T_t \cdot x) = g(x)$), and body-centered rotation $R_\alpha^{\mu} := T_\mu R_\alpha T_{-\mu}$ acts as a pure centered rotation $g \mapsto R_\alpha \cdot g$.
+  \item \textbf{$C_4$ Patch-Symmetrization Zero Global Constant Bias (Support Closed About $b$)}: Let the measure support $\Omega_b$ be \textbf{closed and measure-invariant under $C_4$ rotations about $b$ itself}---namely either the full plane $\Omega_b = \R^2$ with finite positive partition function $0 < Z_x := \int_{\R^2}\exp(\bar{\phi}(P_x(u))/\tau)\,du < \infty$ and finite first moment $\int_{\R^2}\|u\|\exp(\bar{\phi}(P_x(u))/\tau)\,du < \infty$, or a local discrete lattice $\Omega_b$ centered and $C_4$-invariant about $b$. Averaging a local patch scorer over $C_4 = \{R_{k\pi/2}\}_{k=0}^3$, $\bar{\phi}(P) := \frac{1}{4}\sum_{k=0}^3 \phi(R_{k\pi/2} P)$, induces a $C_4$-equivariant distribution $w_x$ on $\Omega_b$ whose centroid offset $\Delta(x) := \mu(x) - b$ obeys $\Delta(R_{\pi/2}^b \cdot x) = R_{\pi/2}\,\Delta(x)$. Any orientation-independent constant global bias $c_0 \in \R^2$ satisfying $\Delta(R_{\pi/2}^b \cdot x) = c_0 = \Delta(x)$ therefore obeys $(I - R_{\pi/2}) c_0 = 0$; since $\det(I - R_{\pi/2}) = 2 \neq 0$, we have $c_0 \equiv 0$.
+  \item \textbf{Exact Discrete $C_4$ Equivariance and Nonzero Constant/Radial Annihilation of the Raw Harmonic Head}: Restricting to the \emph{raw} \texttt{SteerableHarmonicSO2Encoder} head on a fixed centered $L\times L$ crop ($L=16$), let $\mathcal{D} := \{u \in \Omega_L : 0 < \|u\|_2 \le 1\}$ be the $C_4$-symmetric punctured discrete disc (where \texttt{replicate} padding + \texttt{stride=1} $3\times 3$ unfolding commutes exactly with $90^\circ$ rotations), let $r(u) := \|u\|_2$, and define the $C_4$-invariant scalar field $s_c(g; u) := \frac{1}{4}\sum_{k=0}^3 f_{\theta,c}(R_{k\pi/2} P_g(u), r(u))$. For any integer harmonic order $m \not\equiv 0 \pmod 4$ (specifically $m \in \{1, 2\}$), define zero-mean harmonics $\psi_m(u) := |\mathcal{D}|^{-1/2}(h_m(u) - \bar{h}_m)$ with $h_m(u) := (\cos m\varphi(u), \sin m\varphi(u))^\top$, and $z_{m,c}(g) := \sum_{u \in \mathcal{D}} s_c(g; u)\,\psi_m(u) \in \R^2$. Then for \emph{all} network weights $\theta$ (including Step~0 random initialization):
+  \begin{equation}
+  \label{eq:p6-steerable}
+    z_{m,c}(R_{\alpha_k} \cdot g) = R_{m\alpha_k}\, z_{m,c}(g) \quad (\alpha_k = k\pi/2,\; k \in \{0,1,2,3\}),
+    \qquad
+    s_c(g; u) = \tilde{s}_c(r(u)) \implies z_{m,c}(g) \equiv \mathbf{0}.
+  \end{equation}
+  Continuum $\mathrm{SO}(2)$ equivariance across all $\alpha \in \mathrm{SO}(2)$ additionally requires an $\mathrm{SO}(2)$-invariant local patch kernel, compatible boundary extension, and integrable scalar field (a $C_4$-averaged kernel does not automatically become $\mathrm{SO}(2)$-invariant).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~1 follows directly from the semidirect product law $(t, R_\alpha)(t', R_{\alpha'}) = (t + R_\alpha t', R_{\alpha+\alpha'})$. Part~2 follows by changing variables $u' = b + R_{\pi/2}(u-b) \in \Omega_b$ on the $b$-closed support $\Omega_b$, where $C_4$-invariance of $\bar{\phi}$ yields $w_{R_{\pi/2}^b \cdot x}(u') = w_x(u)$, hence $\Delta(R_{\pi/2}^b\cdot x) = R_{\pi/2}\Delta(x)$, and substituting constant $\Delta \equiv c_0$ gives $(I - R_{\pi/2})c_0 = 0 \implies c_0 = 0$. For Part~3, $C_4$-invariance of $\mathcal{D}$, \texttt{replicate} + \texttt{stride=1} $3\times 3$ unfolding, and $s_c$ gives $s_c(R_{\alpha_k}\cdot g; u) = s_c(g; R_{-\alpha_k} u)$; substituting $v = R_{-\alpha_k} u$ and using $h_m(R_{\alpha_k} v) = R_{m\alpha_k} h_m(v)$ together with $\bar{h}_m = 0$ establishes exact $C_4$ equivariance. Finally, whenever $m \not\equiv 0 \pmod 4$, the group sum $\sum_{k=0}^3 R_{m k \pi/2} = 0$ ($m=1$: $I + R_{\pi/2} + R_\pi + R_{3\pi/2} = 0$; $m=2$: $I - I + I - I = 0$), so $\psi_m$ sums to zero on every $C_4$-orbit in $\mathcal{D}$, annihilating every constant or purely radial field $\tilde{s}_c(r(u))$ (ruling out \emph{nonzero} constant collapse; trivial zero collapse $z \equiv \mathbf{0}$ remains prevented by training).
+\end{proof}
+
+\begin{remark}[Finite Origin-Centered Grid Counterexample and Implementation Boundaries]
+\label{rem:p6-scope}
+(i)~\emph{Why origin-centered finite support does not suffice for Part~2}: On a finite grid $\Omega$ symmetric only around the origin $0$, a constant scorer $\bar{\phi}\equiv 0$ with an interior object at $b\neq 0$ produces global softmax centroid $\mu=0$ both before and after rotating about $b$, so $\Delta = -b \neq R_{\pi/2}(-b)$ even far from borders. (ii)~\emph{Exact $C_4$ scope \& paired isotropic scaling}: Exact discrete $C_4$ equivariance applies to the \emph{raw} \texttt{SteerableHarmonicSO2Encoder} head on a fixed centered $16\times 16$ crop (verified at Step~0 random weights to $1.33\times 10^{-6}$ [$m=1$], $4.15\times 10^{-7}$ [$m=2$], and $6.02\times 10^{-8}$ constant); it does not cover the locator, full pipeline, or continuous angles $\alpha \notin \frac{\pi}{2}\mathbb{Z}$. Whereas archived v6.7 divided by per-coordinate \texttt{rot\_rms} (which breaks exact $m=1$ equivariance when paired coordinates have unequal empirical RMS), v6.8 replaces per-coordinate scaling with paired isotropic RMS normalization over each 2D irrep pair $(z_{2k}, z_{2k+1})$, preserving exact packaged discrete $C_4$ equivariance on the fixed crop (verified to $5.07\times 10^{-6}$ [$m=1$] and $5.96\times 10^{-7}$ [$m=2$]). (iii)~\emph{Asymmetric body anchor \& even-even \texttt{stride=2} phase shift}: For an asymmetric rigid body such as a T-block, a $C_4$-invariant scorer can lock onto a fixed body-frame anchor $\mu(x) = b + R_\theta c_{\mathrm{body}}$ (a valid $\mathrm{SE}(2)$ moving frame); in \texttt{HellingerC4FrameEncoder}, even-even \texttt{stride=2} sampling ($0,2,\dots,30$) maps to the opposite parity phase under \texttt{rot90}, so $0.5\,\mathrm{px}$/axis is only the uniform-weight grid-center shift rather than a constant localization bias. (iv)~\emph{Single-object \& empirical training scope}: A single softmax centroid assumes one dominant persistent object per scene, and the self-supervised Hellinger spatial-support InfoNCE, soft hinge compactness (\texttt{relu(svar - 0.025)}), and ego-decorrelated softmax-weighted cross-time pairing are empirically validated mechanisms rather than a population identifiability theorem. (v)~\emph{Exact $C_4$ equivariance plus full-rank covariance does not imply unique orientation identifiability}: discrete $C_4$ equivariance couples only the four $90^\circ$ orbits $\{\theta + k\pi/2\}_{k=0}^3$ and leaves the map unconstrained on the fundamental domain $\theta \in [0, \pi/2)$. For example, partitioning $[0, \pi/2)$ into three sub-intervals assigned to three linearly independent constant vectors in $\R^6$ (two $m=1$ irreps plus one $m=2$ irrep) and extending to $\mathbb{S}^1$ via $\blkdiag(R_{k\pi/2}, R_{k\pi/2}, R_{k\pi})$ satisfies exact discrete $C_4$ equivariance and attains full-rank $6\times 6$ covariance, yet takes only $12$ discrete values and is many-to-one on $\mathbb{S}^1$. Continuous orientation recovery on Push-T therefore remains an empirically validated outcome of training rather than a deductive corollary of Theorem~\ref{thm:p6} alone.
+\end{remark}
+
+% =============================================================================
+\section{SCG-JEPA v6.8 Architecture and Dual-Optimizer Specification}
+\label{sec:arch}
+
+\subsection{Architecture Diagram and Five Structural Axioms (\texttt{A1--A5})}
+
+Figure~\ref{fig:arch} presents the SCG-JEPA v6.8 architecture on a collision-free orthogonal grid, aligned one-to-one with our dual-optimizer objective (Section~\ref{sec:dual-obj}) and pseudocode (Section~\ref{sec:algs}); for planar rigid-body object subspaces $s_t^{\mathrm{obj}}$, v6.8 instantiates the Cartan moving-frame $\mathrm{SE}(2)$ module of Theorem~\ref{thm:p6} with paired isotropic RMS normalization.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  box/.style={draw=black!75, rounded corners=3pt, thick, fill=blue!6, align=center, font=\footnotesize, minimum width=3.2cm, minimum height=1.05cm, inner sep=4pt},
+  actbox/.style={draw=black!65, rounded corners=3pt, thick, fill=gray!12, align=center, font=\footnotesize, minimum width=3.2cm, minimum height=1.05cm, inner sep=4pt},
+  hyp/.style={draw=orange!75!black, rounded corners=3pt, thick, dashed, fill=orange!8, align=center, font=\footnotesize, minimum width=3.2cm, minimum height=1.05cm, inner sep=4pt},
+  qm/.style={draw=green!50!black, rounded corners=3pt, thick, fill=green!7, align=center, font=\footnotesize, minimum width=3.2cm, minimum height=1.05cm, inner sep=4pt},
+  hier/.style={draw=purple!65!black, rounded corners=3pt, thick, densely dotted, fill=purple!6, align=center, font=\footnotesize, minimum width=3.4cm, minimum height=1.05cm, inner sep=4pt},
+  arr/.style={-{Stealth[length=2.2mm]}, thick},
+  darr/.style={-{Stealth[length=2.2mm]}, thick, dashed},
+  dotarr/.style={-{Stealth[length=2.2mm]}, thick, densely dotted}
+]
+  % Column 1 (x=0)
+  \node[box] (hv) at (0.0, 4.4) {Visual Causal History\\$h_t^{\mathrm{vis}}=x_{t-m+1:t}$\\($m=2$, NO actions)};
+
+  % Column 2 (x=4.3)
+  \node[box] (enc) at (4.3, 4.4) {Framewise Causal\\Encoder $E_\theta$};
+
+  % Column 3 (x=8.6)
+  \node[box] (sego) at (8.6, 7.0) {Fast Ego Subspace\\$s_t^{\mathrm{ego}}=(z_{\mathrm{pos}},z_{\mathrm{rate}})$};
+  \node[box] (sobj) at (8.6, 4.4) {Object Subspace\\$s_t^{\mathrm{obj}}$ ($d_{\mathrm{obj}}\ge 0$)};
+  \node[box] (sexo) at (8.6, 1.8) {Exogenous Subspace\\$s_t^{\mathrm{exo}}$ (if nuisance)};
+  \node[box] (pexo) at (8.6, -0.4) {Action-Blind $P_{\psi_{\mathrm{exo}}}$\\+ $\cL_{\mathrm{exo\text{-}ret}}$ ($\theta_{\mathrm{exo}},\psi_{\mathrm{exo}}$)};
+
+  % Column 4 (x=13.0)
+  \node[box] (inv) at (13.0, 8.6) {Endpoint Inverse Head\\$I_\phi(s_t^{\mathrm{ego}}, s_{t+H_{\mathrm{inv}}}^{\mathrm{ego}})$};
+  \node[hyp] (innov) at (13.0, 6.4) {Cartan $\mathrm{SE}(2)$ (v6.8)\\Hellinger-$C_4$ + Harmonics\\(arch.\ $\cL_{\mathrm{innov}}$, $\lambda_{\mathrm{in}}=0$)};
+  \node[box] (sc) at (13.0, 4.0) {Controllable Space\\$s_t^{\mathrm{ctrl}}=(s_t^{\mathrm{ego}}, s_t^{\mathrm{obj}})$};
+  \node[box] (reg) at (13.0, 1.4) {Manifold/Polar + Branch\\SVReg + $\hHSIC_t$ + $\cL_{\mathrm{ret}}$};
+
+  % Column 5 (x=17.6)
+  \node[actbox] (act) at (17.6, 8.6) {Action Slice $a_{t:t+L_{\mathrm{win}}-1}$\\$L_{\mathrm{win}}=\max(K,H_{\mathrm{inv}})$};
+  \node[box] (dyn) at (17.6, 6.2) {1-Step Dynamics\\MDN ($\psi_{\mathrm{MDN}}$) or FM ($v_{\psi_{\mathrm{FM}}}$)};
+  \node[box] (es) at (17.6, 3.8) {Decoupled Rollout $r_{\psi_{\mathrm{ES}}}$\\(\texttt{frozen\_params} $\psi_{\mathrm{FM}}$)};
+  \node[qm] (qm) at (17.6, 1.4) {Det.-Only IQE $Q_\omega$\\(\texttt{opt\_qm}, $\sg(s^{\mathrm{ctrl}})$)};
+
+  % Column 6 (x=22.2)
+  \node[hyp] (plan) at (22.2, 3.8) {De Bruijn Graph $g_{\mathrm{sub}}$\\+ $J_{\mathrm{HALT}}^{\mathrm{hard}}$ (\texttt{[Hypothesis]})\\or V6-B Diag-Gauss TTT};
+  \node[hier] (hier) at (22.2, -0.4) {External Multi-Scale\\SFA $\Pi_0$ + Val-Gate (V5)\\Macro $f^{(1)}$ + CL $f^{(0)}$};
+
+  % Clean orthogonal routing (zero box crossings)
+  \draw[arr] (hv.east) -- (enc.west);
+  \draw[arr] (enc.east) -- ++(0.55,0) |- (sego.west);
+  \draw[arr] (enc.east) -- (sobj.west);
+  \draw[arr] (enc.east) -- ++(0.55,0) |- (sexo.west);
+
+  \draw[arr] (sego.east) -- ++(0.45,0) |- (inv.west);
+  \draw[arr] (sego.east) -- ++(0.45,0) |- ($(innov.west)+(0,0.18)$);
+  \draw[arr] (sego.east) -- ++(0.45,0) |- ($(sc.west)+(0,0.22)$);
+
+  \draw[arr] (sobj.east) -- ++(0.70,0) |- ($(innov.west)+(0,-0.18)$);
+  \draw[arr] (sobj.east) -- ++(0.70,0) |- ($(sc.west)+(0,-0.22)$);
+
+  \draw[arr] (sexo.south) -- (pexo.north);
+  \draw[arr] (sexo.east) -- ++(0.55,0) |- (reg.west);
+  \draw[arr] (sc.south) -- (reg.north);
+
+  % Action routing
+  \draw[darr] (act.west) -- node[above, font=\scriptsize] {label} (inv.east);
+  \draw[arr] (act.south) -- (dyn.north);
+  \draw[dotarr] ($(act.west)+(0,-0.25)$) -- ++(-0.55,0) |- node[pos=0.75, below, font=\scriptsize] {arch.\ $\lambda_{\mathrm{in}}$} (innov.east);
+  \draw[arr] (act.east) -- ++(0.55,0) |- ($(es.east)+(0,0.22)$);
+
+  % sc -> dyn, qm, hier (routed cleanly in x=15.3 gutter & bottom corridor y=-0.4)
+  \draw[arr] ($(sc.east)+(0,0.20)$) -- ++(0.65,0) |- node[pos=0.75, above, font=\scriptsize] {Ph1 $\sg$ / Ph2 $\gamma$} (dyn.west);
+  \draw[arr] ($(sc.east)+(0,-0.20)$) -- ++(0.65,0) |- (qm.west);
+  \draw[dotarr] (sc.east) -- ++(0.40,0) -- ++(0,-4.4) -- (hier.west);
+
+  % dyn -> es, and outputs -> plan
+  \draw[arr] (dyn.south) -- (es.north);
+  \draw[arr] (dyn.east) -- ++(0.75,0) |- ($(plan.west)+(0,0.25)$);
+  \draw[arr] ($(es.east)+(0,-0.15)$) -- ($(plan.west)+(0,-0.15)$);
+  \draw[arr] (qm.east) -- ++(0.75,0) |- ($(plan.west)+(0,-0.32)$);
+\end{tikzpicture}%
+}
+\caption{SCG-JEPA v6.8 architecture on a collision-free grid. Blue boxes denote core single-level modules (\texttt{opt\_main}; planar rigid-body $s_t^{\mathrm{obj}}$ instantiates the Cartan $\mathrm{SE}(2)$ moving-frame + steerable harmonic encoder of Theorem~\ref{thm:p6} with paired isotropic RMS normalization), gray denotes the action slice, green denotes the deterministic-only quasimetric optimizer (\texttt{opt\_qm}), orange dashed boxes mark the planar Cartan $\mathrm{SE}(2)$ object module (with archived $\cL_{\mathrm{innov}}$ defaulted to $\lambda_{\mathrm{in}}=0$) and the offline 2nd-order De Bruijn graph + $J_{\mathrm{HALT}}^{\mathrm{hard}}$ planning interface, and the purple dotted box denotes the external multi-scale layer evaluated in V5.}
+\label{fig:arch}
+\end{figure}
+
+\paragraph{Axiom A1 (Action-Free Causal Phase Space, Staged Curriculum, and Keyed Innovation).}
+$E_\theta$ consumes strictly visual history $h_t^{\mathrm{vis}} = x_{t-m+1:t}$ (no actions), producing $s_t^{\mathrm{ctrl}} = (s_t^{\mathrm{ego}}, s_t^{\mathrm{obj}})$ and optional $s_t^{\mathrm{exo}}$, with per-branch watchdogs tracking $\lambda_{\min}(\Cov)$ and $\mathrm{RankMe}$. A two-stage controllability-first curriculum detaches 1-step dynamics in Phase~1 ($\mathrm{step} < T_{\mathrm{stage1}}$) and allows at most weak 1-step convex coupling ($\gamma_{\mathrm{coup}} \le 0.15$) in Phase~2, while \emph{permanently detaching all multi-step rollout gradients}. Cross-branch independence uses time-stratified $\hHSIC_t$ \citep{gretton2005hsic}, safely skipping batches where all strata have $n_t < n_{\min}$ (logging \texttt{empty\_strata\_skip}). For planar rigid-body object subspaces $s_t^{\mathrm{obj}}$, SCG-JEPA v6.8 replaces action-conditioned innovation with the \textbf{Cartan moving-frame $\mathrm{SE}(2)$ branch} of Theorem~\ref{thm:p6} (\texttt{Split-Cartan-SE2}), packaging Stage-2 harmonics via paired isotropic RMS normalization. On ego-decorrelated cross-time pairs $(x_{i,t_a}, x_{i,t_b})$ ($|t_b - t_a| \ge 6$, sampling probability $\propto \exp(\|s_{i,t_b}^{\mathrm{ego}} - s_{i,t_a}^{\mathrm{ego}}\|_2 / 0.35)$), Stage~1 (\texttt{HellingerC4FrameEncoder}, parameters $\theta_{\mathrm{frame}}$) produces $C_4$-symmetrized spatial weights $w(x)$, Hellinger unit vector $v(x) := \sqrt{w(x)} \in \mathbb{S}_+^{255}$, moving-frame centroid $\mu(x) := \sum_u w(x; u)\,u \in [-1,1]^2$, and spatial variance $\mathrm{svar}(x) := \sum_u w(x; u)\|u - \mu(x)\|_2^2$, minimizing
+\begin{equation}
+\label{eq:lcartan-frame}
+  \cL_{\mathrm{frame}}(\theta_{\mathrm{frame}})
+  := \cL_{\mathrm{Hellinger\text{-}NCE}}\!\big(v(x_a), v(x_b); \tau_h\big)
+   + \lambda_{\mathrm{comp}}\!\left(\relu(\mathrm{svar}(x_a) - \sigma_0^2) + \relu(\mathrm{svar}(x_b) - \sigma_0^2)\right)
+   + \lambda_{\mathrm{hs}}\hHSIC\big(\sg(s^{\mathrm{ego}}), \mu\big).
+\end{equation}
+Stage~2 (\texttt{SteerableHarmonicSO2Encoder}, parameters $\theta_{\mathrm{rot}}$) extracts the centered moving-frame glimpse $g_t := T_{-\mu(x_t)}\cdot x_t$ ($16\times 16$ crop), maps it via zero-mean circular harmonics ($m \in \{1, 2\}$, \eqref{eq:p6-steerable}) to $z_{\mathrm{rot}}(g_t) \in \R^6$, and minimizes same-trajectory cross-time InfoNCE plus an undersaturated variance floor: $\cL_{\mathrm{rot}}(\theta_{\mathrm{rot}}) := \cL_{\mathrm{InfoNCE}}^{\mathrm{rot}}(z_{\mathrm{rot}}(g_a), z_{\mathrm{rot}}(g_b)) + \lambda_{\mathrm{sv}}\cL_{\mathrm{SV}}(z_{\mathrm{rot}})$, forming $\cL_{\mathrm{cartan}}^{\mathrm{SE}(2)} := \cL_{\mathrm{frame}} + \cL_{\mathrm{rot}}$ and assembling $s_t^{\mathrm{obj}} = (\tilde{\mu}(x_t), \tilde{z}_{\mathrm{rot}}(g_t))$.
+
+For backward-compatible v6.6/V2c-1 negative-control ablations only, we also archive the earlier action-conditioned innovation candidate (\texttt{default $\lambda_{\mathrm{in}} = 0$}, empirical status \texttt{Not Supported}), whose negative pool $\cN_{\mathrm{match}}(t)$ is keyed and deduplicated by $(\mathrm{traj\_id}, \mathrm{obj\_id}, t_{\mathrm{abs}} + 1)$:
+\begin{equation}
+\label{eq:linnov}
+  \cL_{\mathrm{innov}}(\theta_{\mathrm{obj}}, \omega_{\mathrm{in}})
+  := -\E\!\left[w_{\mathrm{innov}}(t) \log \frac{\exp\big(h_{\omega_{\mathrm{in}}}(s_t^{\mathrm{obj}}, \sg(s_t^{\mathrm{ego}}), a_t)^\top k^+ / \tau_{\mathrm{in}}\big)}{\exp\big(h_{\omega_{\mathrm{in}}}(\cdot)^\top k^+ / \tau_{\mathrm{in}}\big) + \sum_{k^- \in \cN_{\mathrm{match}}(t)} \exp\big(h_{\omega_{\mathrm{in}}}(\cdot)^\top k^- / \tau_{\mathrm{in}}\big)}\right],
+\end{equation}
+where $k^+ := \sg(s_{t+1}^{\mathrm{obj}})$ and any non-zero $\lambda_{\mathrm{in}}$ run mandates action-shuffle and zero-action anti-shortcut controls.
+
+\paragraph{Axiom A2 (Manifold-Native Undersaturated Variance Floor).}
+We replace over-constrained isotropic Gaussian matching with an undersaturated standard-deviation floor $\gamma_0 = \alpha r_{\mathrm{rms}} / \sqrt{d_{\mathrm{branch}}}$ ($0 < \alpha < 1$, \texttt{UnderSat-SVReg}) anchored to a \textbf{fixed external target RMS scale} $r_{\mathrm{rms}} > 0$, paired with manifold-compatible geometry and Axiom~\texttt{A1} causal separation.
+
+\paragraph{Axiom A3 (Conditional Flow/ES Split, Deterministic IQE, and Alive-First $J_{\mathrm{HALT}}^{\mathrm{hard}}$).}
+\begin{enumerate}
+  \item \emph{Conditional Dynamics Split}: Define active rollout indicator $\mathbb{I}_{\mathrm{ES}} \in \{0, 1\}$ (default $0$ when $\mathrm{es\_mode}=\text{``none''}$). Low-dimensional discrete bifurcations default to bounded MDN one-step NLL ($\sigma \ge \sigma_{\min} > 0$, $\mathbb{I}_{\mathrm{ES}}=0$); enabling $\mathbb{I}_{\mathrm{ES}}=1$ on MDN requires an explicit Gumbel-Softmax/Straight-Through or REINFORCE categorical estimator for mixture logits ($\psi_{\mathrm{roll}} = \psi_{\mathrm{MDN}}$) and is otherwise rejected by assertion. On continuous Flow branches ($\psi_{\mathrm{dyn}} = \psi_{\mathrm{FM}}$), $v_{\psi_{\mathrm{FM}}}$ is trained \emph{exclusively} via one-step Flow Matching \citep{lipman2023flowmatching} to preserve the Continuity Equation; when $\mathbb{I}_{\mathrm{ES}}=1$, multi-step unbiased off-diagonal Energy Score ($N \ge 2$, divisor $N(N-1)$) updates only a decoupled correction head $\psi_{\mathrm{roll}} = \psi_{\mathrm{ES}}$ under parameter-only freezing \texttt{frozen\_params}$(\psi_{\mathrm{FM}})$ preserving intermediate state Jacobians $\partial \hat{s}_{k+1}/\partial \hat{s}_k$:
+  \[
+    \hat{s}_{k+1}^{(n)} = \hat{s}_k^{(n)} + \Delta \hat{s}_{\mathrm{base}, k}^{(n)} + r_{\psi_{\mathrm{ES}}}\!\big(\hat{s}_k^{(n)}, a_k, \Delta \hat{s}_{\mathrm{base}, k}^{(n)}, \xi_k^{(n)}\big).
+  \]
+  \item \emph{Deterministic-Only Quasimetric Guard (No Cap Dead-Gradient Zone)}: Assume $0 < \max(\cK)\, c_{\mathrm{step}} < C_{\mathrm{cap}}$ across the horizon set $\cK$. Pathwise penalties apply strictly to deterministic environments. For the hard-capped quasimetric $Q_\omega^{\min} := \min(\tilde{d}_{\mathrm{IQE}}, C_{\mathrm{cap}})$, evaluating $v_h$ on capped $Q_\omega^{\min}$ would create a flat zero-gradient dead zone ($\nabla_\omega v_h = \mathbf{0}$ despite $v_h > 0$) whenever $\tilde{d}_{\mathrm{IQE}} > C_{\mathrm{cap}} > h c_{\mathrm{step}}$; we therefore penalize the \emph{uncapped} IQE distance directly,
+  \[
+    v_h^{\min} := \relu\!\big(\tilde{d}_{\mathrm{IQE}}(\tilde{s}_t, \tilde{s}_{t+h}) - h c_{\mathrm{step}}\big),
+  \]
+  while retaining capped $Q_\omega^{\min}$ in the repulsive replay potential $-\E[Q_\omega^{\min}(\tilde{s}_a, \tilde{s}_b)]$ and planning (matching our primal--dual \texttt{HardCappedIQE} implementation). For smooth $Q_\omega^{\tanh} := C_{\mathrm{cap}}\tanh(\tilde{d}_{\mathrm{IQE}}/C_{\mathrm{cap}})$, whose derivative remains strictly positive everywhere, we use the tight concave bound $v_h^{\tanh} := \relu(Q_\omega^{\tanh}(\tilde{s}_t, \tilde{s}_{t+h}) - b_{\mathrm{step}}^{\tanh}(h))$ with $b_{\mathrm{step}}^{\tanh}(h) = C_{\mathrm{cap}}\tanh(h\operatorname{atanh}(c_{\mathrm{step}}/C_{\mathrm{cap}}))$. Stochastic MDPs require Theorem~\ref{thm:p5c} conditional backups instead.
+  \item \emph{Hard First-Exit Absorbing Pessimism $J_{\mathrm{HALT}}^{\mathrm{hard}}$ with Alive-First Filtering (\texttt{[Hypothesis]})}: Define binary alive mask $m_0 = 1$ evaluated on unfrozen raw predictions $\hat{s}_{h+1}^{\mathrm{raw}}$ (strictly asserting finiteness of $u_{\mathrm{sa}}, \hat{s}_{h+1}^{\mathrm{raw}}, q_{\mathrm{tail}}$ before masking so non-finite \texttt{NaN/Inf} model failures are caught separately from detected hard exits, while noting that undetected wall hallucinations---false negatives of $u_{\mathrm{sa}}$ and $\delta_{\max}$---remain an empirical calibration boundary):
+  \begin{equation}
+  \label{eq:jhalt-mask}
+    m_{h+1} = m_h \cdot \mathbb{I}\!\big[u_{\mathrm{sa}}(\hat{s}_h, a_h) \le \tau_{\mathrm{ood}}\big] \cdot \mathbb{I}\!\big[\|\hat{s}_{h+1}^{\mathrm{raw}} - \hat{s}_h\|_2 \le \delta_{\max}\big],
+    \qquad
+    \hat{s}_{h+1} \leftarrow \mathrm{where}\big(m_{h+1}=1,\, \hat{s}_{h+1}^{\mathrm{raw}},\, \hat{s}_h\big).
+  \end{equation}
+  Using identical tensor \texttt{dtype} addition for $\texttt{legal\_cost} = \texttt{hc\_t} + q_{\mathrm{tail}}$ and $\texttt{max\_legal} = \texttt{hc\_t} + \texttt{cap\_t}$ guarantees $\texttt{legal\_cost} \le \texttt{max\_legal}$ via IEEE-754 monotonicity; \emph{strict} separation $C_{\mathrm{exit}} > \texttt{max\_legal}$ relies on $\operatorname{nextafter}(\texttt{max\_legal}, +\infty)$ being finite and representable (explicitly asserted). Both diagnostic and selection costs are defined via piecewise conditionals (never $0 \times (+\infty)$):
+  \begin{equation}
+  \label{eq:jhalt-piecewise}
+    J_{\mathrm{HALT}}^{\mathrm{hard}}(\mathbf{a}) :=
+    \begin{cases}
+      \texttt{hc\_t} + Q_\omega^{\min}(\hat{s}_H, g_{\mathrm{sub}}), & m_H = 1, \\
+      C_{\mathrm{exit}}, & m_H = 0,
+    \end{cases}
+    \qquad
+    J_{\mathrm{select}}^{\mathrm{hard}}(\mathbf{a}) :=
+    \begin{cases}
+      J_{\mathrm{HALT}}^{\mathrm{hard}}(\mathbf{a}), & m_H = 1, \\
+      +\infty, & m_H = 0.
+    \end{cases}
+  \end{equation}
+  \textbf{Alive-First Elite Filtering (CEM Top-$k$ Guard)}: While $+\infty$ masking alone suffices for single-winner \texttt{argmin}, CEM top-$k$ elite selection would still pull dead ($+\infty$) candidates into the elite set whenever $n_{\mathrm{alive}} < k_{\mathrm{elite}}$. Planners \emph{must} filter strictly to $\{b : m_{H,b} = 1\}$ first, then shrink $k_{\mathrm{eff}} = \min(k_{\mathrm{elite}}, n_{\mathrm{alive}})$ or resample among alive candidates (triggering safe stop / fallback when $n_{\mathrm{alive}} = 0$).
+  \item \emph{Offline 2nd-Order De Bruijn Latent $Q_\omega$ Reachability Graph}: To mitigate vertex-contraction leakage across thin barriers, construct nodes $\cV_{\mathrm{DB}} = \{e_i = (\tilde{s}_i^{(0)}, \tilde{s}_i^{(1)})\}_{i=1}^{N_{\mathrm{FPS}}}$ via Farthest-Point Sampling (FPS) over real offline 1-step transitions in frozen $\tilde{s}^{\mathrm{ctrl}}$. Retain a directed edge $e_u \to e_v$ iff observed 2-step transitions satisfy glue continuity $\|\tilde{s}_u^{(1)} - \tilde{s}_v^{(0)}\|_2 \le \tau_{\mathrm{glue}}$, 1-step quasimetric bound $Q_\omega(\tilde{s}_u^{(1)}, \tilde{s}_v^{(1)}) \le \tau_1$, and 2-step span bound $Q_\omega(\tilde{s}_u^{(0)}, \tilde{s}_v^{(1)}) \le \tau_2$, with edge weight $w(e_u \to e_v) := Q_\omega(\tilde{s}_u^{(1)}, \tilde{s}_v^{(1)})$. Shortest-path search on $\mathcal{G}_{\mathrm{DB}} = (\cV_{\mathrm{DB}}, \cE_{\mathrm{DB}})$ yields a short-horizon subgoal $g_{\mathrm{sub}} := \tilde{s}_{e^*}^{(1)}$ passed to Algorithm~\ref{alg:jhalt} (or a 1st-order state graph when evaluated as an ablation in AntMaze).
+\end{enumerate}
+
+\paragraph{Axiom A4 (Encoder Rare-Event Retention and Surprise Adaptation).}
+Non-destructive encoder retention $\cL_{\mathrm{ret}}$ counters predictability bias; surprise-triggered adaptation explicitly distinguishes empirically tested diagonal-Gaussian residual triggers (V6-B) from candidate pure-FM ODE likelihood interfaces.
+
+\paragraph{Axiom A5 (Open-Loop Upper Bound vs.\ Closed-Loop Contraction Tube and Adaptive Gate).}
+In a common latent norm, single-level open-loop error obeys worst-case growth $e_t^{\mathrm{OL},(0)} \le (L_{\mathrm{OL}}^{(0)})^t e_0 + \epsilon_{\mathrm{model}}^{(0)}\frac{(L_{\mathrm{OL}}^{(0)})^t - 1}{L_{\mathrm{OL}}^{(0)} - 1}$. Conversely, if a lower-level closed-loop tracker $\pi^{(\ell-1)}$ achieves strict contraction $0 \le L_{\mathrm{CL}}^{(\ell)} < 1$ inside a forward-invariant subgoal basin with bounded total step error $\epsilon_{\mathrm{tot}}^{(\ell)} := \epsilon_{\mathrm{model}}^{(\ell)} + \epsilon_{\mathrm{exec}}^{(\ell-1)} + \epsilon_{\mathrm{abs}}^{(\ell)}$, macro-step error obeys
+\begin{equation}
+\label{eq:a5-cl}
+  e_j^{\mathrm{CL},(\ell)} \le \big(L_{\mathrm{CL}}^{(\ell)}\big)^j e_0^{\mathrm{CL},(\ell)} + \epsilon_{\mathrm{tot}}^{(\ell)} \frac{1 - (L_{\mathrm{CL}}^{(\ell)})^j}{1 - L_{\mathrm{CL}}^{(\ell)}},
+  \qquad
+  \sup_{j \ge 0} e_j^{\mathrm{CL},(\ell)} \le \max\!\left(e_0^{\mathrm{CL},(\ell)},\; \frac{\epsilon_{\mathrm{tot}}^{(\ell)}}{1 - L_{\mathrm{CL}}^{(\ell)}}\right).
+\end{equation}
+Higher levels activate only when a self-contained validation gate (without inspecting ground-truth $\kappa$ or test data) detects macro open-loop superiority over fine-step rollouts.
+
+\subsection{Dual-Optimizer Single-Level Objective}
+\label{sec:dual-obj}
+
+Main optimizer \texttt{opt\_main} updates $\Theta_{\mathrm{main}} = (\theta, \psi_{\mathrm{dyn}}, \psi_{\mathrm{ES}}, \psi_{\mathrm{exo}}, \phi, \omega_{\mathrm{in}})$---where $\theta = (\theta_{\mathrm{ego}}, \theta_{\mathrm{obj}}, \theta_{\mathrm{exo}})$ with $\theta_{\mathrm{obj}} = (\theta_{\mathrm{frame}}, \theta_{\mathrm{rot}})$ when $\mathbb{I}_{\mathrm{cartan}} = 1$---using fixed detached target $\tilde{s}_{t+1} := \sg(s_{t+1}^{\mathrm{ctrl}})$ and Phase-2 convex 1-step mixture $\cL_{\mathrm{dyn}}^{\mathrm{mix}} := (1 - \gamma_{\mathrm{coup}})\cL_{\mathrm{dyn}}^{\mathrm{1\text{-}step}}(\psi_{\mathrm{dyn}}; \sg(s_t^{\mathrm{ctrl}}), a_t, \tilde{s}_{t+1}) + \gamma_{\mathrm{coup}}\cL_{\mathrm{dyn}}^{\mathrm{1\text{-}step}}(\psi_{\mathrm{dyn}}, \theta_{\mathrm{ctrl}}; s_t^{\mathrm{ctrl}}, a_t, \tilde{s}_{t+1})$:
+\begin{align}
+\label{eq:lmain}
+  \cL_{\mathrm{main}}^{\mathrm{v6.8}}(\Theta_{\mathrm{main}})
+  &= \cL_{\mathrm{dyn}}^{\mathrm{mix}}
+   + \mathbb{I}_{\mathrm{ES}}\,\cL_{\mathrm{ES}}^{\mathrm{rollout}}\!\big(\psi_{\mathrm{roll}}; \sg_{\mathrm{flow}}(\psi_{\mathrm{FM}}), \sg(s^{\mathrm{ctrl}})\big) \nonumber\\
+  &\quad + \mathbb{I}_{\mathrm{exo}}\lambda_u\!\big(\cL_{\mathrm{pred}}^{\mathrm{exo}}(\theta_{\mathrm{exo}}, \psi_{\mathrm{exo}}) + \cL_{\mathrm{exo\text{-}ret}} + \cL_{\mathrm{SV}}^{\mathrm{exo}}\big)
+   + \lambda_{\mathrm{inv}}\cL_{\mathrm{inv}}^{(H_{\mathrm{inv}})}(\theta_{\mathrm{ego}}, \phi) \nonumber\\
+  &\quad + \mathbb{I}_{d_{\mathrm{obj}}>0}\lambda_{\mathrm{obj}}\!\Big(\mathbb{I}_{\mathrm{cartan}}\cL_{\mathrm{cartan}}^{\mathrm{SE}(2)}(\theta_{\mathrm{frame}},\theta_{\mathrm{rot}}) + (1-\mathbb{I}_{\mathrm{cartan}})\big(\cL_{\mathrm{InfoNCE}}^{(K)} + \lambda_{\mathrm{slow}}\cL_{\mathrm{slow}} + \lambda_{\mathrm{in}}\cL_{\mathrm{innov}} + \lambda_{\mathrm{hsic}}^{\mathrm{eo}}\hHSIC_t\big)\Big) \nonumber\\
+  &\quad + \lambda_{\mathrm{ret}}\cL_{\mathrm{ret}}
+   + \lambda_{\mathrm{geom}}\!\big(\cL_{\mathrm{manif/polar}} + \cL_{\mathrm{SV}}^{\mathrm{ego}} + \mathbb{I}_{d_{\mathrm{obj}}>0}\cL_{\mathrm{SV}}^{\mathrm{obj}} + \mathbb{I}_{\mathrm{exo}}\hHSIC_t\big).
+\end{align}
+Here $\lambda_{\mathrm{in}} = 0$ by default in v6.8 (archived $\cL_{\mathrm{innov}}$ is enabled solely in v6.6/V2c-1 negative-control ablations), and $\mathbb{I}_{\mathrm{cartan}} = 1$ activates the two-stage Cartan $\mathrm{SE}(2)$ module (\eqref{eq:lcartan-frame} and $\cL_{\mathrm{rot}}$) on planar rigid-body scenes. Separately, for deterministic environments at $\mathrm{step} \ge T_{\mathrm{warm}}$ (resetting $\mu_{\mathrm{dual}} \leftarrow 0$ at $T_{\mathrm{warm}}$), an $\omega$-only optimizer \texttt{opt\_qm} minimizes the primal--dual objective over detached replay pairs $(\tilde{s}_a, \tilde{s}_b)$ and normalized weights $\tilde{w}_h = w_h / \sum_{j \in \cK} w_j$:
+\begin{equation}
+\label{eq:lqm}
+  \cL_{\mathrm{QM}}^{\mathrm{PD}}(\omega; \sg(s^{\mathrm{ctrl}}))
+  = -\E_{(\tilde{s}_a, \tilde{s}_b) \sim \cD_{\mathrm{rep}}}\!\big[Q_\omega(\tilde{s}_a, \tilde{s}_b)\big]
+  + \sum_{h \in \cK} \tilde{w}_h \!\left(\sg(\mu_{\mathrm{dual}})\E[v_h] + \frac{\rho_{\mathrm{al}}}{2}\E[v_h^2]\right),
+\end{equation}
+with projected dual ascent $\mu_{\mathrm{dual}} \leftarrow \max\!\big(0,\; \mu_{\mathrm{dual}} + \eta_{\mathrm{dual}}(\sum_{h \in \cK}\tilde{w}_h \E[v_h] - \epsilon_{\mathrm{tol}})\big)$.
+
+\subsection{Algorithms}
+\label{sec:algs}
+
+\begin{algorithm}[t]
+\caption{SCG-JEPA v6.8 Single-Level Dual-Optimizer Training Step ($m=2$ Visual Window)}
+\label{alg:train}
+\begin{algorithmic}[1]
+  \Require Trajectories $x_{0:T-1}$, normalized actions $a_{0:T-2}$, absolute start steps $t_{\mathrm{origin}}$, keys $(\mathrm{traj\_ids}, \mathrm{obj\_ids}, \mathrm{ext\_pool})$, replay pairs $(x_{\mathrm{rep},a}, x_{\mathrm{rep},b})$, $T \ge \max(K, H_{\mathrm{inv}}) + 2$, $N_{\mathrm{samp}} \ge 2$.
+  \State Encode visual history causally (no actions): $s^{\mathrm{ego}}, s^{\mathrm{obj}}, s^{\mathrm{exo}}$; check per-branch $\lambda_{\min}$ and $\mathrm{RankMe}$.
+  \State Set $\gamma_{\mathrm{coup}} \leftarrow 0$ if $\mathrm{step} < T_{\mathrm{stage1}}$ (or detached mode) else $\le 0.15$; compute $\cL_{\mathrm{dyn}}^{\mathrm{mix}}$ with fixed detached target $\sg(s_{t+1}^{\mathrm{ctrl}})$.
+  \State Set $\cL_{\mathrm{ES}}^{\mathrm{rollout}} \leftarrow 0$ ($\mathbb{I}_{\mathrm{ES}} = 0$ by default).
+  \If{$\mathbb{I}_{\mathrm{ES}} = 1$}
+    \If{Flow branch}
+      \State Roll out $K$ steps from $\sg(s^{\mathrm{ctrl}})$ using \texttt{frozen\_params}$(\psi_{\mathrm{FM}})$ + $r_{\psi_{\mathrm{ES}}}$; compute unbiased off-diagonal Energy Score updating only $\psi_{\mathrm{roll}}=\psi_{\mathrm{ES}}$.
+    \ElsIf{MDN branch with explicit ST-Gumbel or REINFORCE estimator}
+      \State Roll out $K$ steps from $\sg(s^{\mathrm{ctrl}})$ using explicit discrete gradient estimator updating $\psi_{\mathrm{roll}}=\psi_{\mathrm{MDN}}$; \textbf{else} raise assertion error.
+    \EndIf
+  \EndIf
+  \If{$\mathbb{I}_{\mathrm{cartan}} = 1$} \Comment{v6.8 planar $\mathrm{SE}(2)$ object branch}
+    \State Train Stage-1 \texttt{HellingerC4FrameEncoder} via \eqref{eq:lcartan-frame} on ego-decorrelated pairs and Stage-2 \texttt{SteerableHarmonicSO2Encoder} via $\cL_{\mathrm{rot}}$ on centered $16\times 16$ glimpses.
+  \ElsIf{$\lambda_{\mathrm{in}} > 0$} \Comment{Archived $\cL_{\mathrm{innov}}$ ($\lambda_{\mathrm{in}}=0$ default in v6.8)}
+    \State Build $\cL_{\mathrm{innov}}$ negatives by deduplicating and excluding absolute triple $(\mathrm{traj\_id}, \mathrm{obj\_id}, t_{\mathrm{abs}}+1)$, falling back to \texttt{ext\_pool} and logging/skipping any anchor with $0$ valid negatives.
+  \EndIf
+  \State Assemble \eqref{eq:lmain} (with empty-strata-safe $\hHSIC_t$) and update $\Theta_{\mathrm{main}}$ via \texttt{opt\_main}.
+  \If{deterministic environment and $\mathrm{step} \ge T_{\mathrm{warm}}$}
+    \State If $\mathrm{step} == T_{\mathrm{warm}}$ set $\mu_{\mathrm{dual}} \leftarrow 0$; update $\omega$ via \texttt{opt\_qm} on \eqref{eq:lqm} using $\sg(s^{\mathrm{ctrl}})$ and apply projected dual ascent on $\mu_{\mathrm{dual}}$.
+  \EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[t]
+\caption{IEEE-754 Monotone Hard First-Exit Absorbing Pessimistic Cost and Alive-First Selection (\texttt{[Hypothesis]})}
+\label{alg:jhalt}
+\begin{algorithmic}[1]
+  \Require $s_0^{\mathrm{ctrl}}$, candidate actions $\mathbf{a} \in \R^{B \times H \times d_a}$, subgoal $g_{\mathrm{sub}}$, $C_{\mathrm{cap}} > 0$, $\Delta_{\mathrm{halt}} > 0$, elite count $k_{\mathrm{elite}} \ge 1$.
+  \State Initialize $s \leftarrow s_0^{\mathrm{ctrl}}$, $\mathrm{alive} \leftarrow \mathbf{1}_B$.
+  \For{$h = 0, \dots, H-1$}
+    \State Compute $u_{\mathrm{sa}}(s, a_h)$ and $s_{\mathrm{raw}} \leftarrow \mathrm{dyn}(s, a_h)$; assert finiteness (catch \texttt{NaN/Inf} separately from hard exits).
+    \State $\mathrm{alive} \leftarrow \mathrm{alive} \land (u_{\mathrm{sa}} \le \tau_{\mathrm{ood}}) \land (\|s_{\mathrm{raw}} - s\|_2 \le \delta_{\max})$.
+    \State $s \leftarrow \mathrm{where}(\mathrm{alive}, s_{\mathrm{raw}}, s)$ \Comment{Freeze detected failed rollouts}
+  \EndFor
+  \State Compute $q_{\mathrm{tail}} \leftarrow Q_\omega^{\min}(s, g_{\mathrm{sub}})$; assert finiteness and $0 \le q_{\mathrm{tail}} \le C_{\mathrm{cap}}$ in tensor \texttt{dtype}.
+  \State Cast $\mathrm{hc\_t} \leftarrow \mathrm{tensor}(H c_{\mathrm{step}}, \mathrm{dtype})$, $\mathrm{cap\_t} \leftarrow \mathrm{tensor}(C_{\mathrm{cap}}, \mathrm{dtype})$, $\delta_t \leftarrow \mathrm{tensor}(\Delta_{\mathrm{halt}}, \mathrm{dtype})$.
+  \State $\mathrm{legal\_cost} \leftarrow \mathrm{hc\_t} + q_{\mathrm{tail}}$; $\mathrm{max\_legal} \leftarrow \mathrm{hc\_t} + \mathrm{cap\_t}$ \Comment{Same-dtype addition $\implies \le$}
+  \State $C_{\mathrm{exit}} \leftarrow \max(\mathrm{max\_legal} + \delta_t,\; \operatorname{nextafter}(\mathrm{max\_legal}, +\infty))$; assert finite and $C_{\mathrm{exit}} > \mathrm{max\_legal}$.
+  \State $\mathrm{diag\_costs} \leftarrow \mathrm{where}(\mathrm{alive}, \mathrm{legal\_cost}, C_{\mathrm{exit}})$; $\mathrm{select\_costs} \leftarrow \mathrm{where}(\mathrm{alive}, \mathrm{legal\_cost}, +\infty)$.
+  \State Filter $\mathcal{I}_{\mathrm{alive}} \leftarrow \{b : \mathrm{alive}_b = 1\}$; if $|\mathcal{I}_{\mathrm{alive}}| = 0$, return \texttt{all\_infeasible=True} (trigger safe stop/fallback).
+  \State Select top $k_{\mathrm{eff}} = \min(k_{\mathrm{elite}}, |\mathcal{I}_{\mathrm{alive}}|)$ elites strictly inside $\mathcal{I}_{\mathrm{alive}}$ (or resample alive candidates before refitting CEM).
+\end{algorithmic}
+\end{algorithm}
+
+% =============================================================================
+\section{Experimental Protocol and Statistical Hygiene}
+\label{sec:protocol}
+
+All ten suites ran on a single local \textbf{AMD Radeon RX~9070} GPU (Windows ROCm, PyTorch \texttt{2.15.0+rocm10.2.0}, SciPy \texttt{1.18.1}) using pure rocBLAS MLP / Patch-MLP architectures (zero \texttt{Conv2d}); the two sealed external suites (AntMaze v6.7 and Push-T v6.8) additionally enforce automated startup unit tests for fused \texttt{BatchedMLP} FP32 \texttt{bmm} kernels with per-slice independent gradient clipping \texttt{clip\_grad\_norm\_per\_slice\_} ($5.92\times$ 8-seed microbenchmark speedup; under $\texttt{max\_norm}=0.25$, MLP gate $\ge 80\%$ clip [observed $100\%$, 20-step param diff $1.34\times 10^{-7}<10^{-6}$], IQE 1-step clipped grad diff $1.49\times 10^{-8}<10^{-6}$ and 15-step param diff $3.27\times 10^{-5}<10^{-3}$ [observed $96.7\%$ clip, not bit-exact]), 10-worker \texttt{AsyncVectorEnv} MuJoCo rollouts ($4.41\times$) with single-thread cached-\texttt{pv} CPU inference ($1.49\times$), zero-sync vectorized $\hHSIC_t$ ($29.5\times$, $|\Delta|=2.79\times 10^{-9}$), Push-T v6.8 zero geometric overlap ($0/256$ startup check; $0/768$ independent Shapely verification over all formal test scenes), $0.0\,\mathrm{px}/0.0\,\mathrm{rad}$ zero-action solver ejection, $0.0$ \texttt{make\_shared\_sd\_factory} cross-seed RNG diff, and Step-0 untrained $C_4$ equivariance / nonzero-constant annihilation on a fixed $16\times 16$ crop for both raw ($1.33\times 10^{-6}$ / $4.15\times 10^{-7}$ / $6.02\times 10^{-8}$) and paired-RMS packaged ($5.07\times 10^{-6}$ / $5.96\times 10^{-7}$) \texttt{SteerableHarmonicSO2Encoder} heads. Fixed integer seeds and \texttt{allow\_nan=False} JSON serialization do \emph{not} imply bit-deterministic GPU kernels; statistical inference therefore rests strictly on empirical cross-seed paired distributions:
+\begin{itemize}
+  \item \textbf{Independent seed units and local manifest boundary}: V1, V2, V2b, V3, V4, and V6 use $n=12$ paired seeds (exact two-sided sign-flip floor $2/2^{12} = 4.88 \times 10^{-4}$). Confirmatory \textbf{V2c} ($n=12$, 180 unique zero-collision BLAKE2b streams, \texttt{formal\_v2c\_confirmatory\_20261215}) and \textbf{V5} ($n=16$, 624 unique zero-collision BLAKE2b streams, two-sided floor $3.05 \times 10^{-5}$, one-sided floor $1.53 \times 10^{-5}$) use sealed namespaces and per-file exclusive creation (\texttt{open(..., "x")}) for pre-run manifests and results (noting that per-file exclusive creation is not a two-file atomic transaction, and local filesystem timestamps are author-recorded artifacts rather than externally notarized immutable timestamps; throughout this paper, ``pre-registered'' denotes hypothesis contrasts and Holm families pre-specified in script prior to formal sweeps rather than deposited in an external third-party registry). Episodes are never treated as $n$.
+  \item \textbf{Exact sign-flip sidedness, no stitching, and locked TOST}: Paired sign-flip permutation tests assume exchangeable sign symmetry of paired seed differences under $H_0$, with within-family Holm--Bonferroni control at $\alpha < 0.01$. Directional margin tests in V5 (\texttt{P2, S2, S4, S6} testing $H_0: \Delta \le +15\,\mathrm{pp}$ vs.\ $H_1: \Delta > +15\,\mathrm{pp}$) are pre-registered \textbf{one-sided shifted sign-flip tests}; slope tests (\texttt{P1, S1, S3, S5}), \texttt{S7} (vs.\ $0$), \texttt{S8} (raw \texttt{macro}-\texttt{flat}), and V1--V4/V6 contrasts are \textbf{two-sided}. Multi-criterion claims (V5 \texttt{[H5-Adaptive]}) forbid cross-arm stitching; equivalence claims use pre-locked parametric paired-$t$ TOST via exact \texttt{scipy.stats.t} quantiles.
+  \item \textbf{Compute parity and confounder disclosure}: All evaluations use fixed external physical or frozen reference coordinates. V5 enforces total two-level trainable dynamics parameter parity (\texttt{f0\_low} $+$ \texttt{macro\_dyn} vs.\ \texttt{Flat-Short}) within $\pm 5\%$ ($-0.14\%$, while \texttt{f0\_low} alone has $-24.98\%$, $4{,}264$ vs.\ $5{,}684$), uniform training FLOPs proxy $-5.02\%$ across all 64 cells in \texttt{v5\_formal\_16seeds.json} ($3.400 \times 10^{10}$ vs.\ $3.579 \times 10^{10}$), exact finite-episode $\lceil E/R \rceil / E$ neural-forward inference FLOPs proxy with realized relative deviation $\le 1.63\%$ across all 64 cells (keeping analytical vs.\ realized quantities distinct), and measured GPU latency. Co-varied hyperparameters and bundle confounders across earlier suites are disclosed explicitly.
+\end{itemize}
+
+% =============================================================================
+\section{Empirical Results Across Ten Validation Suites (V1--V6, V2b, V2c, and External Benchmarks)}
+\label{sec:experiments}
+
+Table~\ref{tab:master} summarizes all ten RX~9070 GPU validation suites and their final audited verdicts.
+
+\begin{table}[t]
+\centering
+\caption{Master empirical scorecard across all ten AMD RX~9070 GPU validation suites (eight controlled suites plus official OGBench AntMaze and custom \texttt{pymunk} Push-T; $\alpha < 0.01$ Holm--Bonferroni within script-pre-specified families; no cross-suite multiplicity adjustment).}
+\label{tab:master}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.0cm}c>{\raggedright\arraybackslash}p{2.0cm}LL@{}}
+\toprule
+\textbf{Suite (Hyp.)} & \textbf{$n$} & \textbf{Pass ($\alpha<.01$)} & \textbf{Key Confirmed Results} & \textbf{Honest Limits / Falsified Claims} \\
+\midrule
+\textbf{V1 / V1-v4} (\texttt{H1,H3}) & 12 & V1-v4: 4/7 & Velocity gap fixed; v4 bundle basin $4/12 \to 12/12$; \texttt{stab\_50} $0.702$ vs $0.010$ ($p=.0034$) & Track~A Inconclusive; \texttt{exo\_suff} $0.740 < 0.85$; co-varied $\lambda_{\mathrm{inv}}$; vs v3 \texttt{stab} $p=.032$ \\
+\textbf{V2 / V2-v4} (\texttt{H2}) & 12 & V2-v4: 4/10 & v4 bundle cures slow collapse: $R^2(p)$: $-0.028 \to 0.979$, \texttt{asym} $1.000$ ($p=.0049$) & Co-varied warm-start IQE; $R^2(b)$ drops to $0.056$--$0.156$ (\texttt{P5a}); $Q_\omega\le 1.15$ shield fails ($p=1.00$) \\
+\textbf{V2b-1/2} (\texttt{H1,H2}) & 12 & 3/10 & \texttt{Fact-QM}: $R^2_{\mathrm{mlp}}(b)$ $0.216 \to 0.861$ ($12/12$), \texttt{rK} $0.209\to 0.151$, $\rho=0.931$ & Joint 3-gate $8/12$, \texttt{viol} $0.0623$; V2b-2 mean-success barrier tests $p=1.00$ (detour untested; mechanism inconclusive) \\
+\textbf{V2c-1/2} (pre-reg.) & 12 & Fam1: 2/8; Fam2: 5/8 & Equal-enc split $0.233\to 0.873/0.882$ (12/12); desc.\ \texttt{viol} $0.024$ ($48/48$); 2nd-order graph+subgoal detour $0.000\to 0.465/0.401$, overall hit $0.395\to 0.121/0.128$ ($p=.0039$) & $\cL_{\mathrm{innov}}$ query abl.\ non-sig.\ (\texttt{R3--R8} $p=1.00$); solo \texttt{HardHALT} $0.001$; stacked \texttt{P6} $-0.064$ ($p=.050$, bundled); block $0.23$--$0.26$ \\
+\textbf{V3} (\texttt{A2}) & 12 & 4/10 (1 rev.) & No-nuisance soft Gaussian/sphere mismatch ($p=.0049$); high-nuis leak $0.60$ & High-weight confounds $\lambda\times\text{Sinkhorn}$; sphere HW reversal ($p=.0049$); bimodal torus open \\
+\textbf{V4-A/B} (\texttt{H4}) & 12 & 7/8 (mixed) & V4-A beats Det/Uncond ($p=.0039$); V4-B \texttt{EncAUROC} $0.672\to 0.846$ ($p=.0039$) & V4-A loses to MDN ($0.435$ vs $0.347$), $0/12$ at $40\%$; V4-B $0/12$ $+0.15$ AUPRC \\
+\textbf{V5} (\texttt{H5,A5}) & 16 & Pri: 2/2 (TOST $\times$); Sec: 6/8 (4/6 unique) & Slope $+0.2156$ ($p=.000061$); $\kappa=30$ $+54.93/+57.47\,\mathrm{pp}$; raw OL diff $p=.000244$ & \textbf{Joint \texttt{[H5-Adaptive]} Not Supported}: $\kappa=1$ $-5.66\,\mathrm{pp}$ TOST $p=.8070$; \texttt{S4=P2}, \texttt{S6=S2} duplicate $\kappa=30$; fixed 400-step span varies $72/\kappa$ \\
+\textbf{V6-A/B} (\texttt{P4,H6}) & 12 & 6/8 & V6-A oracle slope $1.934$, CondExp $11.45\times$ IndepFlow; V6-B $-91.7\%$ blocks ($p=.0039$) & Fitted slope $1.119$; collision finite-scale only; V6-B post-hoc \texttt{Random} not causal \\
+\textbf{Ext-1 OGBench v6.7} (AntMaze Med/Lrg) & 12 & Med 4/6; Lrg 3/6 & Zero-slice-coupling clip + sep.\ \texttt{AdamW}; 20/60/20 Part~C cov.\ $0.958/0.938$; \texttt{A3} $2.03\times/3.43\times$, \texttt{A1} $1.77\times/2.96\times$, \texttt{A2} $5.82\times/27.67\times$ (\texttt{1stGr} $0.613/0.160$, \texttt{2ndGr} $0.533/0.138$, \texttt{A1--A3} $p\le .0078$) & \texttt{A4} (\texttt{2nd vs 1st}, $-0.080/-0.022$) \& \texttt{A5} (\texttt{HardHALT8 vs NoHALT8}, $-0.002/-0.008$, soft \texttt{a\_mu} $1.15\%/1.85\%$) Not Supported; \texttt{A6} Lrg non-sig.; sequential split assumes exchangeability \\
+\textbf{Ext-2 Push-T v6.8} (Zero-Overlap Cartan $\mathrm{SE}(2)$, $.660$) & 12 & Cln 8/8 ($<.01$); Dst 7/8 ($<.01$) & $0/768$ overlaps, $0.0\,\mathrm{px}$ eject, factory RNG, paired-RMS $C_4$ ($5.1\times 10^{-6}$); $-45.2\%$ enc.\ params ($222\text{K}$ vs $405\text{K}$), 0 train labels / rot.\ aug.: \texttt{bRot\_lin} $0.938/0.923$ (vs $0.777/0.004$), \texttt{bSE2\_mlp} $0.965/0.943$, \texttt{angErr} $-31.5\%$--$34.4\%$, all 15 passes $12/0/0$ ($p_{\mathrm{h}}=.00391$) & Dist.\ \texttt{T7} Not Supported ($+0.0113$, $p_{\mathrm{h}}=.1274$); expl.\ \texttt{E3} $-0.030$ ($0/0/12$), Dist.\ \texttt{E4/E6} CIs span 0; archived v6.7 (\texttt{47ff56b5}, $43.23\%$ overlap) superseded; v6.6 $\cL_{\mathrm{innov}}$ Not Supported \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{V1 and V1-v4: Eliminating Bistability via Staged Controllability Bundle}
+
+V1 splits into linear Track~A (6D P0.2 counterexample + 4D distractors) and visual Track~B ($32\times 32$ unstable system + pushable object + $64.9\%$ pixel-variance rotating background; visual-only encoders). In v3 ($685.8\,\mathrm{s}$), single-frame \texttt{LeWM-1F} reproduced Proposition~\ref{prop:p1} ($R^2(v\mid q)=0.000$, stabilization $0.002$). Joint step-0 training (\texttt{v3 SCG-Full}) cut MLP leakage ($0.397$ vs.\ \texttt{LeWM-2F} $0.810$, $p_{\mathrm{holm}}=0.0034$) but suffered severe bistability: only $4/12$ seeds entered the decoupling basin ($\texttt{norm\_swap}<0.15$; mean \texttt{stab\_50} $0.753$), while $8/12$ collapsed into a distractor basin (overall \texttt{stab\_50} $0.254 \pm 0.40$). Track~A showed favorable trends (Sys1 stabilization $99.2\%$ vs.\ $88.3\%$) but remained inconclusive under 900-step optimization ($p_{\mathrm{holm}}=1.00$).
+
+In V1-v4 ($233.7\,\mathrm{s}$, identical 12 seeds---a post-hoc revision evaluated on the same 12 seeds that exposed v3 failure, so $p$-values are optimistic relative to blind out-of-sample seeds---550 steps), the v4 curriculum revision bundle---detaching forward dynamics in Phase~1 (\texttt{SCG-v4-StagedJoint}, weak $0.15$ 1-step coupling after $40\%$) or throughout (\texttt{SCG-v4-DetachedDyn}), alongside co-varied auxiliary weights (e.g., $\lambda_{\mathrm{inv}}: 2.5\to 3.0$)---drove \textbf{$12/12$ seeds} into the decoupling basin (Table~\ref{tab:v1}), lifting stabilization by $+0.693 / +0.642$ over \texttt{v3 LeWM-2F} ($p_{\mathrm{holm}}=0.0034$) and cutting \texttt{norm\_swap} by $-0.589$ ($p_{\mathrm{holm}}=0.0049$). \emph{Attribution boundary}: because auxiliary weights co-varied, basin elimination is attributed to the v4 revision bundle rather than a single isolated hyperparameter; mean exogenous sufficiency reached $0.740 < 0.85$ (Partial).
+
+\begin{table}[t]
+\centering
+\caption{V1 and V1-v4 visual Track~B results ($n=12$ paired seeds, 550 steps, $64.9\%$ background pixel variance).}
+\label{tab:v1}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Basin ($\text{swap}<.15$)} & $R^2(v\mid q)\uparrow$ & $R^2_{\mathrm{unstab}}\uparrow$ & \texttt{mlp\_leak}$\downarrow$ & \texttt{norm\_swap}$\downarrow$ & \texttt{exo\_suff}$\uparrow$ & \texttt{stab\_50} (med)$\uparrow$ \\
+\midrule
+\texttt{v3 LeWM-1F} & --- & $0.000\pm.00$ & $0.330\pm.14$ & $0.452\pm.11$ & $0.867\pm.09$ & --- & $0.002$ ($0.000$) \\
+\texttt{v3 LeWM-2F} & $0/12$ & $0.117\pm.07$ & $0.309\pm.13$ & $0.810\pm.15$ & $0.935\pm.07$ & --- & $0.010$ ($0.000$) \\
+\texttt{v3 SCG-Full} (step-0) & $4/12$ & $0.368\pm.33$ & $0.401\pm.33$ & $0.397\pm.32$ & $0.613\pm.43$ & $0.443\pm.25$ & $0.254$ ($0.000$) \\
+\textbf{\texttt{v4 StagedJoint}} & \textbf{12/12} & $\mathbf{0.756\pm.20}$ & $\mathbf{0.780\pm.23}$ & $\mathbf{-0.015\pm.01}$ & $\mathbf{0.031\pm.02}$ & $\mathbf{0.740\pm.15}$ & $\mathbf{0.702}$ ($\mathbf{0.807}$) \\
+\textbf{\texttt{v4 DetachedDyn}} & \textbf{12/12} & $0.676\pm.16$ & $0.769\pm.14$ & $\mathbf{-0.020\pm.01}$ & $\mathbf{0.025\pm.01}$ & $0.660\pm.18$ & $0.652$ ($0.630$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{V2, V2-v4, and V2b: Slow-Feature Cure, Dual Encoding, and Barrier Limits}
+
+In the continuous $32\times 32$ asymmetric U-maze with a one-way gate ($7.0$ vs.\ $20.4$ steps) and pushable block, three generations ($n=12$, 650 steps each; Table~\ref{tab:v2}) document an iterative falsification loop:
+\begin{enumerate}
+  \item \textbf{Multi-step ES collapse and V2-v4 bundle cure}: Backpropagating $K=8$ Energy Score gradients into the encoder in v3 collapsed moving-agent encoding to $R^2(p) = -0.028$ (8-step RMSE $0.778$) as the encoder memorized the mostly stationary block ($R^2(b)=0.847$). In V2-v4 (likewise a post-hoc revision evaluated on the same 12 seeds as v3), the revision bundle---permanently detaching dynamics gradients from the encoder together with step-180 warm-started primal--dual IQE and co-varied auxiliary smoothing/inverse weights---observed zero collapse across all $12/12$ seeds (\texttt{v4-DetMultiES-QM}: $R^2(p) = 0.979$, \texttt{asym} $=1.000$, $p_{\mathrm{holm}}=0.0049$; \texttt{rK} $0.778 \to 0.219$; attributed to the v4 bundle rather than a single isolated change).
+  \item \textbf{Ego shielding and V2b-1 system-level recovery}: Detaching dynamics dropped $R^2(b)$ to $0.056$--$0.156$ (consistent with Proposition~\ref{prop:p5a}). V2b-1's label-free dual-encoder system \texttt{Fact-QM} ($8\text{D ego} + 8\text{D obj}$ with temporal InfoNCE, slowness, and HSIC) lifted $R^2_{\mathrm{mlp}}(b)$ from $0.216$ (\texttt{Mono-QM}) to $\mathbf{0.861 \pm 0.023}$ ($12/12 > 0.75$, $p_{\mathrm{holm}}=0.0049$), linear $R^2(b)$ to $0.503$ ($p_{\mathrm{holm}}=0.0078$), 8-step RMSE from $0.209$ to $\mathbf{0.151}$ ($p_{\mathrm{holm}}=0.0049$), and $\rho(\hat{Q}, D_C) = \mathbf{0.931}$ ($12/12 > 0.85$). \emph{Limits}: joint three-gate pass was $8/12$ ($R^2(p)$ 95\% CI $[0.9407, 0.9787]$ crossed $0.95$), $\texttt{local\_viol} = 0.0623$ missed $<0.05$, and dual-encoder capacity/cost covaried (system-level Partial).
+  \item \textbf{Planning shield failures and exact statistical scope}: V2-v4's naive $Q_\omega \le 1.15$ shield failed detours ($p_{\mathrm{holm}}=1.00$). In V2b-2, 10-step rolling CEM with per-step calibrated soft additive ensemble/support barriers achieved \texttt{Fact-QM} overall mean success of \texttt{NoBar} $0.112$ vs.\ \texttt{EnsOnly} $0.116$ ($+0.004$), \texttt{SuppOnly} $0.105$ ($-0.007$), and \texttt{Ens+Supp} $0.100$ ($-0.012$; detour $0.009$--$0.021$ vs.\ \texttt{Oracle-Ref} $0.646$). \textbf{Exact statistical scope}: all three pre-registered V2b-2 barrier tests ($p_{\mathrm{holm}}=1.00$, all 95\% CIs spanning zero) evaluated \emph{overall mean success}, not detour separately; accordingly, these tests show that this specific configuration failed to meet its planning gate, while neither proving general falsification of all OOD barriers nor establishing zero causal effect (mechanism inconclusive). Trajectory probing exposed wall-teleportation arbitrage (Proposition~\ref{prop:p5b}) compounded by a 10-step horizon shorter than the 19-step detour, motivating Algorithm~\ref{alg:jhalt} for V2c.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Three-generation V2 $\to$ V2-v4 $\to$ V2b progression ($n=12$ seeds, $d=16$, 650 steps; detour column reports \texttt{NoBar / Shield} for v4 and \texttt{NoBar / EnsOnly} for V2b without post-hoc ``best'' selection).}
+\label{tab:v2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Model} & $R^2(p)\uparrow$ & $R^2_{\mathrm{lin}}(b)\uparrow$ & $R^2_{\mathrm{mlp}}(b)\uparrow$ & \textbf{8-Step RMSE}$\downarrow$ & $\rho(Q,D_C)\uparrow$ & \textbf{Asym}$\uparrow$ & \texttt{viol}$\downarrow$ & \textbf{Detour (NoBar / Ens)} & \textbf{Block (NoBar)} \\
+\midrule
+\texttt{v3 1Step-NoInv} & $0.038$ & $0.656$ & --- & $0.242$ & $0.282$ & $0.000$ & $0.000$ & $0.000$ / --- & $0.046$ \\
+\texttt{v3 MultiES-DetQM} & $-0.028$ & $0.847$ & --- & $0.778$ & $0.336$ & $0.027$ & $0.104$ & $0.000$ / --- & $0.018$ \\
+\texttt{v4-DetMultiES-QM} & $\mathbf{0.979}$ & $0.056$ & --- & $0.219$ & $0.793$ & $\mathbf{1.000}$ & $0.060$ & $0.031$ / $0.008^{\dagger}$ & $0.134$ \\
+\texttt{V2b Mono-QM} & $0.915$ & $0.112$ & $0.216$ & $0.209$ & $0.882$ & $\mathbf{1.000}$ & $0.062$ & $0.100$ / $0.089$ & $0.178$ \\
+\textbf{\texttt{V2b Fact-QM}} & $0.961$ & $\mathbf{0.503}$ & $\mathbf{0.861}$ & $\mathbf{0.151}$ & $\mathbf{0.931}$ & $\mathbf{1.000}$ & $0.062$ & $0.021$ / $0.018$ & $0.203$ \\
+\texttt{V2b Fact-ES-QM} & $0.967$ & $0.463$ & $0.860$ & $0.157$ & $0.895$ & $0.988$ & $0.064$ & $0.035$ / $0.029$ & $0.171$ \\
+\texttt{Oracle-Ref} (V2b) & --- & --- & --- & --- & $1.000$ & $1.000$ & $0.000$ & $\mathbf{0.646}$ & $\mathbf{0.923}$ \\
+\bottomrule
+\multicolumn{10}{@{}l@{}}{\scriptsize $^{\dagger}$For \texttt{v4-DetMultiES-QM}, second entry is the $Q_\omega \le 1.15$ feasibility shield; for V2b models, second entry is \texttt{EnsOnly} (\texttt{Ens+Supp}: $0.077, 0.013, 0.020$).}
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Pre-Registered 12-Seed V2c: Matched-Encoder Factorization, 2nd-Order Offline De Bruijn Graph Package, and Audit Boundaries}
+\label{sec:v2c}
+
+To address V2b's encoder-capacity confounder and test SCG-JEPA v6.4's two open closure mechanisms, V2c (\texttt{formal\_v2c\_confirmatory\_20261215}, $3{,}257.8\,\mathrm{s}$, $n=12$ seeds, 180 zero-collision BLAKE2b streams, SHA-256 \texttt{9e8d013e...}) freezes all five encoders, detached dynamics ensembles, post-freeze primal--dual \texttt{HardCappedIQE} heads ($1{,}500$ cosine-LR steps), empirical validation trajectory-max HALT thresholds ($q=0.99$, margin $1.05$ on $280$ validation rollouts), and offline latent graphs \emph{per seed before} instantiating that seed's blind test trajectories, distance pairs, or planning panel ($64$ episodes/task/seed $= 768$ episodes/task, $1{,}536$ total across detour and block; independent unit $n=12$ seeds; note that per-seed progress logging differs from simultaneous 12-seed double-blind sealing). Two pre-registered families ($m=8$ each, two-sided exact paired sign-flip, Holm $\alpha < 0.01$; exact per-seed paired vectors archived in the digest; Table~\ref{tab:v2c}) yield clear confirmations and sharp scope boundaries:
+\begin{enumerate}
+  \item \textbf{Matched-encoder subspace factorization confirmed (\texttt{R1, R2})}: Matching \emph{encoder} parameters within $-0.60\%$ (four \texttt{Split-*} encoders at $270{,}492$ params identically vs.\ \texttt{Mono-Base} encoder at $272{,}120$, excluding auxiliary heads), \texttt{Mono-Base} suffers severe passive-block shielding ($R^2_{\mathrm{mlp}}(b)=0.2326$, $0/12$ passing all four gates), whereas \texttt{Split-NoInnov} ($0.8726$, $+0.6400$, four-gate $11/12$) and \texttt{Split-Innov} ($0.8821$, $+0.6495$, four-gate $8/12$) both yield $12/12$ positive paired differences ($p_{\mathrm{holm}}=0.003906$). Descriptively (without a calibrated-vs-uncalibrated Holm arm in V2c), post-freeze primal--dual \texttt{HardCappedIQE} achieves \texttt{local\_viol\_test} $= 0.0237$--$0.0247$ ($48/48$ split models $<0.05$, vs.\ V2b's $0.0623$), $\rho(\hat{Q}, D_C) = 0.942$--$0.960$, and $1.0000$ directional asymmetry across all $48/48$ split runs.
+  \item \textbf{Query-action $\cL_{\mathrm{innov}}$ ablations non-significant (\texttt{R3--R8} all $p_{\mathrm{holm}}=1.000$)}: Adding cross-trajectory deduplicated $\cL_{\mathrm{innov}}$ yields no statistically detectable gain over \texttt{Split-NoInnov} ($R^2_{\mathrm{lin}}(b): +0.0381, p_{\mathrm{raw}}=0.358$; 8-step RMSE: $-0.0034, p_{\mathrm{raw}}=0.500$) or over \texttt{Split-Innov-ActShuffle} ($R^2_{\mathrm{mlp}}(b)=0.8931, R^2_{\mathrm{lin}}=0.4682$) and \texttt{Split-Innov-ZeroAct} ($0.9040 / 0.5219$). \emph{Scope boundary}: \texttt{ActShuffle} and \texttt{ZeroAct} are \textbf{query-action ablations} (the scalar residual weighting head $w_{\mathrm{innov}}$ still receives real actions, arms use independent init/minibatch/bootstrap RNGs, \texttt{ActShuffle} consumes global RNG, and plain temporal InfoNCE samples with replacement using diagonal-only positives). Accordingly, \texttt{R3--R8} non-significance neither proves equivalence, saturation, nor zero causal effect; it establishes only that no gain was detected under this protocol, leaving $\cL_{\mathrm{innov}}$ an open \texttt{[Hypothesis]} for shared-RNG multi-object dynamic-contact tests.
+  \item \textbf{Development boundary diagnosis and 2nd-order offline De Bruijn graph + subgoal package (\texttt{P3, P4, P5, P7, P8})}: Single-seed development diagnostics indicated that (i)~continuous Lipschitz IQE networks smooth across the zero-thickness top one-way gate (physical boundary $x=0.50, y \ge 0.80$; note the \texttt{hit\_gate} metric logs attempts at $y \ge 0.78$), creating a false basin ($Q_\omega((0.52,0.88), g) = 8.9 < 16.5$), and (ii)~1st-order state-snapping offline graphs collapse opposite gate sides onto shared vertices (\emph{boundary vertex-contraction leakage}, dev \texttt{detour} $=0.000$; no formal 12-seed 1st-order arm was run). Formal V2c therefore deploys a label-free \emph{2nd-order quantized offline De Bruijn (line) latent graph + short-subgoal package}---$900$ Farthest-Point-Sampled (FPS) real 1-step transitions $[s_t^{\mathrm{ego}}, s_{t+1}^{\mathrm{ego}}] \in \R^{16}$ connected by observed offline 2-step triples with $Q_\omega$ and glue-distance filtering (quantized stitching, count-$1$ fallback, and terminal fallback mean this mitigates leakage empirically rather than mathematically proving global physical feasibility). On identical frozen \texttt{Split-Innov} models and identical CEM budgets ($H=10, N=64, 2$ iters), \texttt{GraphSubgoal-NoBar} lifts detour from $0.0000$ to $\mathbf{0.4648}$ ($[0.346, 0.584]$) and \texttt{GraphSubgoal-HardHALT} to $\mathbf{0.4010}$ ($[0.300, 0.502]$; both $12/12$, $p_{\mathrm{holm}}=0.003906$), cutting overall wall-hit rate from $0.3949$ to $0.1207 / 0.1275$ (\texttt{P8}: $-0.2674$, $0/12$, $p_{\mathrm{holm}}=0.003906$; detour-subset hits drop from $70.2\%$ to $16.3\%$). In a strictly \emph{cross-encoder exploratory} check on \texttt{Split-NoInnov}, \texttt{GraphSubgoal-HardHALT} reaches $0.5859$ (detour diff $+0.1849$ vs.\ \texttt{Split-Innov}, $9/3$, $p_{\mathrm{raw}}=0.0122$; exploratory, not independently attributable).
+  \item \textbf{Empirical threshold and \texttt{HardHALT} planner-bundle boundaries (\texttt{P1, P2, P6})}: First, estimating per-step median scales, three separate $0.99$ trajectory-max quantiles ($\times 1.05$), and in-sample survival ($0.985$) on the same $280$ validation rollouts yields \emph{empirical validation thresholds}, not a split-conformal coverage guarantee for adaptive non-exchangeable CEM (even independent $0.99$ bounds imply only a $97\%$ union bound). Second, standalone \texttt{CEM-HardHALT} does not escape the gate basin (\texttt{P1/P2}: detour $0.0013$, $p_{\mathrm{holm}}=1.000$). Third, stacked \texttt{GraphSubgoal-HardHALT} attains $0.00000$ final-iteration all-infeasible rate (averaged \texttt{halt\_dead\_frac} $0.0651$ across both tasks, both CEM iterations, including post-reached steps) and shows a nominal negative detour difference of $-0.0638$ vs.\ \texttt{GraphSubgoal-NoBar} (\texttt{P6}: $2/10$, $p_{\mathrm{raw}}=0.0166, p_{\mathrm{holm}}=0.0498 > 0.01$, \emph{not significant} at $\alpha<0.01$); moreover, \texttt{HardHALT} also co-varies terminal clamping at $47.0$, population-denominator elite std (\texttt{ddof=0} vs.\ \texttt{ddof=1}), and \texttt{topk} tie-breaking, so \texttt{P6} cannot be attributed solely to the hard gate. Block-pushing remains $0.234$--$0.258$ across all five learned planners vs.\ \texttt{Oracle-Ref} $0.9440$.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Pre-registered 12-seed V2c results (AMD RX~9070, 180 zero-collision streams, 768 blind episodes/task [1,536 total]; independent unit $n=12$ seeds). Top: matched-encoder V2c-1 arms ($270{,}492$ vs.\ $272{,}120$ encoder params, $-0.60\%$). Bottom: identical-budget V2c-2 planners on frozen \texttt{Split-Innov} (plus cross-encoder exploratory \texttt{Split-NoInnov} row).}
+\label{tab:v2c}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{V2c-1 Arm (Enc.\ Params)} & $R^2(p)\uparrow$ & $R^2_{\mathrm{lin}}(b)\uparrow$ & $R^2_{\mathrm{mlp}}(b)\uparrow$ & \textbf{8-Step RMSE}$\downarrow$ & $\rho(Q,D_C)$ / \textbf{Asym} & \texttt{viol\_test} (4-Gate) \\
+\midrule
+\texttt{Mono-Base} ($272{,}120$) & $0.9676$ & $0.1077$ & $0.2326$ & $0.1958$ & $0.9354$ / $0.976$ & $0.0299$ ($0/12$) \\
+\textbf{\texttt{Split-NoInnov}} ($270{,}492$) & $\mathbf{0.9814}$ & $0.4387$ & $\mathbf{0.8726}^{\star}$ & $0.1525$ & $0.9558$ / $\mathbf{1.000}$ & $\mathbf{0.0237}$ ($\mathbf{11/12}$) \\
+\texttt{Split-Innov} ($270{,}492$) & $0.9678$ & $0.4768$ & $\mathbf{0.8821}^{\star}$ & $0.1491$ & $\mathbf{0.9597}$ / $\mathbf{1.000}$ & $0.0241$ ($8/12$) \\
+\texttt{Split-Innov-ActShuffle} (query abl.) & $0.9727$ & $0.4682$ & $0.8931$ & $0.1506$ & $0.9562$ / $\mathbf{1.000}$ & $0.0244$ ($11/12$) \\
+\texttt{Split-Innov-ZeroAct} (query abl.) & $0.9660$ & $\mathbf{0.5219}$ & $\mathbf{0.9040}$ & $\mathbf{0.1457}$ & $0.9416$ / $\mathbf{1.000}$ & $0.0247$ ($9/12$) \\
+\midrule
+\textbf{V2c-2 Planner (Frozen Model)} & \textbf{Detour}$\uparrow$ & \textbf{Block}$\uparrow$ & \textbf{Mean}$\uparrow$ & \textbf{Overall Hit}$\downarrow$ & \textbf{Detour Hit}$\downarrow$ & \textbf{Dead / Final-Infeas.} \\
+\midrule
+\texttt{Oracle-Ref} (physics upper bound) & $0.6536$ & $0.9440$ & $0.7988$ & $0.1090$ & $0.1225$ & $0.000$ / $0.00000$ \\
+\texttt{CEM-NoBar} (\texttt{Split-Innov}) & $0.0000$ & $0.2344$ & $0.1172$ & $0.3949$ & $0.7023$ & $0.000$ / $0.00000$ \\
+\texttt{CEM-SoftAdd} (\texttt{Split-Innov}) & $0.0000$ & $0.2435$ & $0.1217$ & $0.3948$ & $0.7039$ & $0.000$ / $0.00000$ \\
+\texttt{CEM-HardHALT} (\texttt{Split-Innov}) & $0.0013$ & $0.2396$ & $0.1204$ & $0.3961$ & $0.6997$ & $0.050$ / $0.00000$ \\
+\textbf{\texttt{GraphSubgoal-NoBar}} (\texttt{Split-Innov}) & $\mathbf{0.4648}^{\star}$ & $\mathbf{0.2578}$ & $\mathbf{0.3613}$ & $\mathbf{0.1207}$ & $\mathbf{0.1631}$ & $0.000$ / $0.00000$ \\
+\textbf{\texttt{GraphSubgoal-HardHALT}} (\texttt{Split-Innov}) & $\mathbf{0.4010}^{\star}$ & $0.2344$ & $\mathbf{0.3177}^{\star}$ & $\mathbf{0.1275}^{\star}$ & $0.1634$ & $0.065$ / $0.00000$ \\
+\emph{Cross-enc.\ explor.}: \texttt{Split-NoInnov} + \texttt{Graph-HH} & $0.5859$ & $0.2422$ & $0.4141$ & $0.1021$ & $0.1329$ & $0.048$ / $0.00000$ \\
+\bottomrule
+\multicolumn{7}{@{}l@{}}{\scriptsize $^{\star}$Pre-registered $12/12$ paired-direction Holm-significant ($p_{\mathrm{holm}}=0.003906 < 0.01$): \texttt{R1, R2} vs.\ \texttt{Mono-Base}; \texttt{P3, P4, P5, P7, P8} vs.\ \texttt{CEM-NoBar/SoftAdd} (\texttt{P8} tests Overall Hit). \texttt{R3--R8} ($p_{\mathrm{holm}}=1.00$), \texttt{P1--P2} ($1.00$), and \texttt{P6} ($-0.0638$, $p_{\mathrm{holm}}=0.0498$) did not reach $\alpha<0.01$. \textbf{4-Gate} counts seeds simultaneously satisfying $R^2(p)>0.95$, $R^2_{\mathrm{mlp}}(b)>0.75$, $\rho(\hat{Q}, D_C)>0.85$, and \texttt{local\_viol\_test} $<0.05$.}
+\end{tabular}%
+}
+\end{table}
+
+\subsection{V3: 48-Cell Manifold Geometry $\times$ Nuisance $\times$ High-Weight Sinkhorn Matrix}
+
+V3 ($965.8\,\mathrm{s}$, $n=12$, $48 \times 12 = 576$ equal-capacity runs) crossed three 2D intrinsic manifolds (Gaussian, $\mathbb{S}^2$, $\mathbb{T}^2$ embedded in 16D) with four regularizers, zero vs.\ $65\%$ slow nuisance, and Soft ($\lambda=0.6$) vs.\ High-Weight 10-step entropic Sinkhorn (\texttt{HW-Sinkh}, $\lambda=3.5$; Table~\ref{tab:v3}). Pre-registered tests passed $4/10$ at $\alpha < 0.01$: three confirming soft no-nuisance mismatch (Gaussian \texttt{SIGReg} beats Spherical/Torus by $-0.272/-0.263$; Sphere \texttt{Spherical} beats Torus by $-0.136$; all $p_{\mathrm{holm}}=0.0049$) and \textbf{one reversal} where high-weight Sphere favored \texttt{SIGReg} ($0.250$) over \texttt{Spherical} ($0.292$, $p_{\mathrm{holm}}=0.0049$). High-nuisance Gaussian leakage stayed severe ($0.60/0.55$), reinforcing Axiom~\texttt{A1}. \emph{Confounding disclosure}: \texttt{HW-Sinkh} simultaneously altered $\lambda$ ($0.6\to 3.5$) and added Sinkhorn (while \texttt{UnderSat-SVReg} omitted OT altogether); on no-nuisance Torus, the pre-registered paired geodesic \texttt{stress} comparison (\texttt{Joint-Torus} vs.\ \texttt{Spherical-Polar}) yielded $p_{\mathrm{holm}}=0.0147 > 0.01$ (not a statistical test for bimodality), while seed inspection revealed descriptive bimodal convergence ($2/12$ at $0.019$--$0.024$ vs.\ $10/12$ at $0.223$--$0.299$) whose cause remains open since integer harmonics algebraically cancel \texttt{atan2} branch cuts.
+
+\begin{table}[t]
+\centering
+\caption{V3 geodesic \texttt{stress} ($\downarrow$; high-nuisance leakage \texttt{lk} in parentheses, $n=12$ seeds).}
+\label{tab:v3}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{World $|$ Nuisance $|$ Regime} & \texttt{SIGReg} ($\R^4$) & \texttt{Spherical-Polar} ($\mathbb{S}^3$) & \texttt{Joint-Torus} ($(\mathbb{S}^1)^2$) & \texttt{UnderSat-SVReg} (no OT) \\
+\midrule
+Gaussian $|$ NoNuis $|$ Soft ($\lambda=0.6$) & $\mathbf{0.131\pm.07}$ & $0.402\pm.01$ & $0.394\pm.02$ & $0.199\pm.02$ \\
+Gaussian $|$ NoNuis $|$ HW-Sinkh ($\lambda=3.5$) & $0.388\pm.02$ & $0.467\pm.01$ & $0.455\pm.01$ & $\mathbf{0.215\pm.01}$ \\
+Gaussian $|$ HighNuis $|$ Soft / HW & $0.575\ (.60)$ / $0.502\ (.55)$ & $0.542\ (.55)$ / $0.520\ (.48)$ & $0.550\ (.38)$ / $0.521\ (.42)$ & $0.558\ (.59)$ / $0.542\ (.62)$ \\
+Sphere $|$ NoNuis $|$ Soft / HW & $0.143$ / $0.250$ & $\mathbf{0.110}$ / $0.292$ & $0.246$ / $0.294$ & $0.164$ / $\mathbf{0.202}$ \\
+Torus $|$ NoNuis $|$ Soft / HW & $0.207$ / $0.114$ & $\mathbf{0.088}$ / $\mathbf{0.099}$ & $0.228$ / $0.138$ & $0.169$ / $0.150$ \\
+Torus $|$ HighNuis $|$ Soft / HW & $0.473\ (.48)$ / $0.390\ (.43)$ & $0.351\ (.29)$ / $0.336\ (.26)$ & $\mathbf{0.303\ (.16)}$ / $\mathbf{0.294\ (.18)}$ & $0.471\ (.50)$ / $0.442\ (.51)$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{V4-A and V4-B: Conditional Bifurcations and 2\% Rare-Anomaly Retention}
+
+V4 ($195.9\,\mathrm{s}$, $n=12$; Table~\ref{tab:v4}) produced mixed, highly informative outcomes ($7/8$ tests $\alpha<0.01$ including a reversal):
+\begin{itemize}
+  \item \textbf{V4-A (State--Action Bifurcation)}: \texttt{SCG-CondFlow-ES} ($W_2=0.435$) significantly beat \texttt{Det-MSE} ($0.585$, $-25.7\%$, $p_{\mathrm{holm}}=0.0039$) and \texttt{Uncond-Sampler} ($0.475$, $p_{\mathrm{holm}}=0.0039$), but achieved $0/12$ seeds meeting the pre-registered $40\%$ reduction and \emph{significantly lost} to 4-component \texttt{MDN-JEPA} ($W_2=0.347$, $-40.6\%$, $p_{\mathrm{holm}}=0.0039$). This directly motivated Axiom~\texttt{A3}'s split favoring bounded MDNs for low-dimensional discrete bifurcations. We also corrected a metric labeling flaw: the script binned by true probability $p_{\mathrm{true}}$ (renamed \emph{Oracle-Binned Bias}), leaving true predicted-probability ECE unverified.
+  \item \textbf{V4-B (Contrast-Matched 2\% Rare Anomalies)}: Encoder retention $\cL_{\mathrm{ret}}$ significantly rescued linear anomaly separability (\texttt{EncAUROC}: $0.672 \to 0.846$, $+0.174$, 95\% CI $[+0.112, +0.233]$, $p_{\mathrm{holm}}=0.0039$), and frozen-encoder \texttt{FlowODE-NLL} beat \texttt{DetResidual} (AUPRC $0.064$ vs.\ $0.037$, $p_{\mathrm{holm}}=0.0059$). However, $0/12$ seeds reached $+0.15$ $\Delta\mathrm{AUPRC}$, and \texttt{WithRet} ($0.066$) vs.\ \texttt{NoRet} ($0.084$) was non-significant ($p_{\mathrm{holm}}=0.098$), leaving static--dynamic density separation an open \texttt{[Hypothesis]}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{V4-A conditional bifurcation (unseen $(q,a)$ checkerboard) and V4-B 2\% contrast-matched rare anomaly results ($n=12$ seeds).}
+\label{tab:v4}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{V4-A Model} & \textbf{2D $W_2$}$\downarrow$ & \textbf{Unbiased ES}$\downarrow$ & \textbf{Oracle-Binned Bias}$\downarrow$ & \textbf{2-Step Consist.}$\uparrow$ \\
+\midrule
+\texttt{Det-MSE} & $0.585\pm.009$ & $0.459\pm.044$ & $0.218\pm.006$ & $0.999\pm.002$ \\
+\texttt{Uncond-Sampler} & $0.475\pm.016$ & $0.365\pm.033$ & $0.033\pm.013$ & $0.816\pm.013$ \\
+\textbf{\texttt{MDN-JEPA}} (4-comp) & $\mathbf{0.347\pm.023}$ & $\mathbf{0.293\pm.040}$ & $\mathbf{0.033\pm.017}$ & $\mathbf{0.971\pm.019}$ \\
+\texttt{SCG-CondFlow-ES} & $0.435\pm.017$ & $0.338\pm.034$ & $0.035\pm.010$ & $0.928\pm.014$ \\
+\midrule
+\textbf{V4-B Configuration (base AUPRC $0.020$)} & \textbf{AUPRC}$\uparrow$ & \textbf{AUROC}$\uparrow$ & \textbf{Rec@FPR5}$\uparrow$ & \textbf{\texttt{EncAUROC}}$\uparrow$ \\
+\midrule
+\texttt{FrozenEnc + DetResidual} & $0.037\pm.015$ & $0.607\pm.061$ & $0.110\pm.054$ & $0.823\pm.111$ \\
+\texttt{FrozenEnc + FlowODE-NLL} (6-step approx.) & $0.064\pm.025$ & $0.702\pm.041$ & $0.208\pm.086$ & $0.823\pm.111$ \\
+\texttt{E2E-NoRet + FlowODE-NLL} & $\mathbf{0.084\pm.042}$ & $\mathbf{0.797\pm.078}$ & $\mathbf{0.282\pm.193}$ & $0.672\pm.096$ \\
+\texttt{E2E-WithRet + FlowODE-NLL} & $0.066\pm.021$ & $0.736\pm.039$ & $0.196\pm.050$ & $\mathbf{0.846\pm.113}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Sealed 16-Seed V5: Single-Simulator Continuous Timescale-Multiplier Sweep}
+
+V5 constructs a single $C^\infty$ Zermelo laminar shear-jet ODE (\texttt{TwoScaleNavEnv}): fast actuator $u_t \in [-1.5,1.5]^2$ has relaxation constant $\tau_{\mathrm{fast}} = -1/\ln(0.35) \approx 0.953$ steps, while slow carrier $x_t \in [-1.15,1.15]^2$ evolves with step $0.18/\kappa$ through a central headwind ($-1.35$, exceeding max thrust $+1.0$) flanked by tailwind channels ($|x|\approx 0.85, +1.35$), giving analytic ratio $\tau_{\mathrm{slow}}(\kappa)/\tau_{\mathrm{fast}} \in \{4.96, 14.87, 49.57, 148.72\}$ across $\kappa \in \{1,3,10,30\}$. Test physical horizon $T_{\mathrm{phys}} \equiv 4.68$ (\texttt{ep\_steps} $= 26\kappa$), offline transition count (\texttt{traj\_len} $= 400$), $P(h) \propto 1/h$ action-hold exploration, and 16D nonlinear observation matrices $(W_1, W_2)$ are paired across $\kappa$. \textbf{Training-horizon design boundary}: fixing transition count at \texttt{traj\_len} $=400$ equalizes offline sample budget across $\kappa$, but necessarily scales the physical duration per training trajectory as $400 \times 0.18/\kappa = 72/\kappa \in \{72.0, 24.0, 7.2, 2.4\}$ (versus fixed test duration $4.68$); hence V5 evaluates $\kappa$ scaling under equal transition-sample budget rather than equal physical training episode span. The sealed confirmatory sweep (\texttt{formal\_v5\_confirmatory\_20261215}, $1511.3\,\mathrm{s}$, 624 zero-collision BLAKE2b streams, $16 \times 128 \times 4 = 8{,}192$ blind test trajectories per planner) is summarized in Tables~\ref{tab:v5-main} and~\ref{tab:v5-tests}.
+
+\begin{table}[t]
+\centering
+\caption{V5 sealed 16-seed $\times$ 128-episode planner success rates (mean $\pm$ SD), $M=8$ raw open-loop error ratios (\texttt{Flat/Macro}), and closed-loop tracking residuals (\texttt{cl\_r} / \texttt{cl\_d}). In 31/64 gate-on cells, \texttt{ValGated} and \texttt{Forced2L} share identical deterministic realizations (not independent replicates).}
+\label{tab:v5-main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+$\kappa$ ($E$ / $\Delta_1$ / gate) & \texttt{Oracle-Ref} & \texttt{Flat-Short} & \texttt{Flat-Long} & \texttt{FullZMacro} & \texttt{Hier-Forced2L} & \textbf{\texttt{Hier-ValGated}} \\
+\midrule
+$\kappa=1$ ($26$ / $2.00$ / $0/16$) & $0.9980\pm.005$ & $\mathbf{0.8408\pm.134}$ & $0.4282\pm.101$ & $0.1704\pm.118$ & $0.2041\pm.170$ & $0.7842\pm.187$ \\
+$\kappa=3$ ($78$ / $3.69$ / $2/16$) & $0.9937\pm.008$ & $\mathbf{0.7744\pm.207}$ & $0.5693\pm.185$ & $0.5098\pm.260$ & $0.5166\pm.246$ & $0.7642\pm.216$ \\
+$\kappa=10$ ($260$ / $10.94$ / $13/16$) & $0.9980\pm.005$ & $0.1138\pm.250$ & $0.4053\pm.334$ & $0.6323\pm.326$ & $\mathbf{0.7773\pm.296}$ & $0.7231\pm.352$ \\
+$\kappa=30$ ($780$ / $30.38$ / $16/16$) & $0.9971\pm.005$ & $0.0757\pm.152$ & $0.0503\pm.103$ & $0.4565\pm.331$ & $\mathbf{0.6250\pm.351}$ & $\mathbf{0.6250\pm.351}$ \\
+\midrule
+\multicolumn{7}{@{}l@{}}{$M=8$ OL \texttt{Flat/Macro} median (gmean): $0.614\times$ ($0.623\times$) $\to$ $0.838\times$ ($0.892\times$) $\to$ $1.440\times$ ($1.469\times$) $\to$ $\mathbf{121.34\times}$ ($\mathbf{290.49\times}$).} \\
+\multicolumn{7}{@{}l@{}}{CL residual \texttt{cl\_r}/\texttt{cl\_d}: \texttt{Forced2L} $0.124$--$0.156$ / $0.206$--$0.258$; \texttt{ValGated} \texttt{null} ($\kappa=1$), $0.131/0.229$ ($n=2$), $0.123/0.214$ ($n=13$), $0.124/0.227$ ($n=16$).} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{V5 script-pre-specified non-stitched primary ($m=2$) and secondary ($m=8$; $6$ unique realizations since \texttt{S4=P2} and \texttt{S6=S2} share identical gate-on realizations at $\kappa=30$, yielding $4/6$ unique secondary passes) tests ($n=16$ seeds), stating exact $H_0$, tail direction, Holm family, and separate $\kappa=1$ TOST lines.}
+\label{tab:v5-tests}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Test (Family) / $H_0$ \& Tail} & \textbf{Estimate (mean $\pm$ SD)} & \textbf{Paired-$t$ CI} & \textbf{Seeds} & $p_{\mathrm{raw}}$ / $p_{\mathrm{holm}}$ & \textbf{Verdict} \\
+\midrule
+\textbf{P1} (Pri $m=2$, 2-sided vs $0$): \texttt{VG vs FSh} slope & $\mathbf{+0.2156\pm 0.0808}$ & 95\% $[+0.1725, +0.2587]$ & $16/16 > 0$ & $0.000031$ / $\mathbf{0.000061}$ & Pass \\
+\textbf{P2} (Pri $m=2$, \textbf{1-sided $>+15\,\mathrm{pp}$}): $\kappa=30$ & $\mathbf{+54.93\pm 31.88\,\mathrm{pp}}$ & 98\% $\mathbf{[+34.19, +75.67]}$ & $13/16 > 15$ & $0.000259$ / $\mathbf{0.000259}$ & Pass \\
+\textbf{P3} (Pri TOST, $\pm 3\,\mathrm{pp}$): $\kappa=1$ \texttt{VG vs FSh} & $\mathbf{-5.66\pm 11.94\,\mathrm{pp}}$ & 90\% $[-10.89, -0.43]$; 98\% $[-13.43, +2.10]$ & --- & $p_{\mathrm{TOST},t}=\mathbf{0.8070}$ & Fail (not equiv.$^{\ddagger}$) \\
+\textbf{Joint \texttt{[H5-Adaptive]} Verdict} & --- & --- & --- & --- & \textbf{Not Supported} \\
+\midrule
+\textbf{S1} (Sec $m=8$, 2-sided vs $0$): \texttt{VG vs FLg} slope & $+0.0685\pm 0.0904$ & 95\% $[+0.0204, +0.1167]$ & $12/16 > 0$ & $0.007477$ / $0.014954$ & Non-sig. ($>.01$) \\
+\textbf{S2} (Sec $m=8$, \textbf{1-sided $>+15\,\mathrm{pp}$}): \texttt{VG vs FLg} $\kappa=30$ & $\mathbf{+57.47\pm 32.33\,\mathrm{pp}}$ & 98\% $[+36.44, +78.50]$ & $13/16 > 15$ & $0.000183$ / $\mathbf{0.000916}$ & Pass \\
+\textbf{S3} (Sec $m=8$, 2-sided vs $0$): \texttt{F2L vs FSh} slope & $\mathbf{+0.3951\pm 0.0993}$ & 95\% $[+0.3422, +0.4480]$ & $16/16 > 0$ & $0.000031$ / $\mathbf{0.000244}$ & Pass \\
+\textbf{S4} (Sec $m=8$, \textbf{1-sided $>+15\,\mathrm{pp}$}): \texttt{F2L vs FSh} $\kappa=30$ & $\mathbf{+54.93\pm 31.88\,\mathrm{pp}}$ & 98\% $[+34.19, +75.67]$ & $13/16 > 15$ & $0.000259$ / $\mathbf{0.000916}$ & Pass \\
+\textbf{S5} (Sec $m=8$, 2-sided vs $0$): \texttt{F2L vs FLg} slope & $\mathbf{+0.2480\pm 0.0901}$ & 95\% $[+0.2000, +0.2960]$ & $16/16 > 0$ & $0.000031$ / $\mathbf{0.000244}$ & Pass \\
+\textbf{S6} (Sec $m=8$, \textbf{1-sided $>+15\,\mathrm{pp}$}): \texttt{F2L vs FLg} $\kappa=30$ & $\mathbf{+57.47\pm 32.33\,\mathrm{pp}}$ & 98\% $[+36.44, +78.50]$ & $13/16 > 15$ & $0.000183$ / $\mathbf{0.000916}$ & Pass \\
+\textbf{S7} (Sec $m=8$, 2-sided vs $0$): \texttt{F2L vs FZM} $\kappa=30$ & $+16.85\pm 38.65\,\mathrm{pp}$ & 95\% $[-3.75, +37.44]$ & $9/16 > 0$ & $0.102814$ / $0.102814$ & Non-sig. (bundle) \\
+\textbf{S8} (Sec $m=8$, 2-sided raw \texttt{macro}-\texttt{flat} diff) & \texttt{macro<flat} (desc.\ med $121.34\times$) & --- & $16/16$ finite & $0.000031$ / $\mathbf{0.000244}$ & Pass (finite-step) \\
+\midrule
+\textbf{\texttt{[H5-Forced]} $\kappa=1$ TOST} (separate line, $\pm 3\,\mathrm{pp}$) & $\mathbf{-63.67\pm 19.59\,\mathrm{pp}}$ & 90\% $[-72.26, -55.09]$ & --- & $p_{\mathrm{TOST},t}=\mathbf{1.0000}$ & $\kappa=1$ Falsified \\
+\bottomrule
+\multicolumn{6}{@{}l@{}}{\scriptsize $^{\ddagger}$Failing $\pm 3\,\mathrm{pp}$ TOST does not prove inferiority at $\alpha=0.01$ (98\% CI spans zero: $[-13.43, +2.10]\,\mathrm{pp}$). Two-sided vs.\ $0$ for P2 is a separate diagnostic ($p_{\mathrm{raw}}=0.000092$).}
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Mechanism and Honest Boundaries.}
+At $\kappa=10, 30$, myopic \texttt{Flat-Short} stagnates in the central headwind ($84.5\%/77.0\%$ stagnation; \texttt{byp} $=0.035/0.157$), and \texttt{Flat-Long} collapses under $\sim 365$-step rollouts ($0.0503$). \texttt{Hier-ValGated} achieves $0.832$ bypass at $\kappa=30$ ($6.50\,\mathrm{ms}$ GPU latency vs.\ $9.56\,\mathrm{ms}$ for \texttt{Flat-Short}), with $16/16$ finite raw open-loop errors where \texttt{macro} $<$ \texttt{flat} (\texttt{S8} paired difference $p_{\mathrm{holm}}=0.000244$; descriptive median ratio $121.34\times$, geometric mean $290.49\times$) and bounded closed-loop residuals ($0.124/0.227$; finite-horizon evidence, not a direct proof of continuous exponential rates or strict $L_{\mathrm{CL}}<1$). Yet at $\kappa=1$ (analytic ratio $4.96\times$), although the gate fired on $0/16$ seeds---saving $+58.0\,\mathrm{pp}$ relative to \texttt{Hier-Forced2L}'s $-63.67\,\mathrm{pp}$ collapse---a $-5.66\,\mathrm{pp}$ system-level gap remained ($p_{\mathrm{TOST},t}=0.8070$, 98\% CI $[-13.43, +2.10]\,\mathrm{pp}$), rendering joint \texttt{[H5-Adaptive]} \textbf{Not Supported} (without proving inferiority at $\alpha=0.01$). Three simultaneous candidate differences confound this $\kappa=1$ gap: \texttt{f0\_low} width ($56$ vs.\ $66$, $-15.15\%$; trainable params $4{,}264$ vs.\ $5{,}684$, $-24.98\%$), independent training seeds, and FLOPs-matched CEM candidates ($86$ vs.\ $64$). Moreover, \texttt{FullZMacro} is a bundled 8D ablation ($p_{\mathrm{holm}}=0.1028$) that cannot causally isolate macro-striding $\Delta_1$ from slow projection $\Pi_0$. Per-seed diagnostics appear in Appendix~\ref{app:v5}.
+
+\subsection{V6-A and V6-B: Counterfactual Scaling and Surprise-Triggered TTT}
+\label{sec:v6}
+
+V6 ($222.4\,\mathrm{s}$, $n=12$; Table~\ref{tab:v6}) tests Proposition~\ref{prop:p4} over $h \in \{0.02, 0.05, 0.10, 0.20\}$ under matched disturbances and evaluates diagonal-Gaussian residual (\texttt{q98.5}) surprise-triggered TTT under multiplicative gain + $125^\circ$ axis-rotation drift. In V6-A, we strictly separate \textbf{oracle} vs.\ \textbf{fitted} scaling in accordance with \eqref{eq:p4-bound}:
+\begin{itemize}
+  \item \textbf{Oracle finite-scale log--log slope}: Smooth coupled fluid achieves $\mathbf{1.934 \pm 0.024}$ ($\max/\min(r/h^2)=1.20$; descriptive finite-scale slope, not a hypothesis test of $\mathrm{slope}=2$), significantly exceeding rigid collisions ($1.371 \pm 0.026$, finite-scale trend only since initial states lie $\ge 0.01$ from walls) and multiplicative drift ($0.980 \pm 0.016$; both $p_{\mathrm{holm}}=0.0039$). Additive-linear yields numerical \texttt{float32} noise floor $\mathbf{3.54 \times 10^{-8}}$ at $h=0.02$ (not exact zero).
+  \item \textbf{Fitted estimator scaling vs.\ independent flow}: Across $h \in \{0.02, 0.05, 0.10, 0.20\}$, \texttt{FitCondExp} RMSE scales as $0.001647 \to 0.003847 \to 0.009083 \to 0.021044$, yielding a per-seed log--log slope of $\mathbf{1.119 \pm 0.103}$ (slope of means $1.113$) because finite-sample estimation contrast ($0.001639 \to 0.016169$) dominates the smaller oracle remainder ($0.000156 \to 0.013413$)---directly illustrating Remark~\ref{rem:p4-shared}. Crucially, at $h=0.02$, \texttt{FitCondExp} ($0.001647$) still beats independent flow sampling ($0.018852$) by $\mathbf{11.45\times}$ (ratio of means; per-seed mean ratio $\mathbf{11.88\times}$, $p_{\mathrm{holm}}=0.0039$).
+\end{itemize}
+In V6-B, \texttt{Surprise-Trigger-TTT} reduces post-shift MSE by $8.3\times$ vs.\ \texttt{No-Adapt} ($0.151$ vs.\ $1.255$) and $1.84\times$ vs.\ post-hoc \texttt{Random} ($0.277$) while cutting unshifted update blocks by $\mathbf{91.7\%}$ ($4.58$ vs.\ $55.0$; all $p_{\mathrm{holm}}=0.0039$). \emph{Strict caveats}: \texttt{Random} reads episode count $K$ post-hoc (lower-bounded at $1$, single-step vs.\ 4-step bursts, block-counted in 3-SGD units), unshifted MSE vs.\ \texttt{Always-On} ($p_{\mathrm{holm}}=0.0332$) misses $\alpha<0.01$, and shifted non-significance ($p=0.470$) does not establish equivalence.
+
+\begin{table}[t]
+\centering
+\caption{V6-A counterfactual finite-scale slopes ($h\in[0.02,0.20]$, separating oracle vs.\ fitted scaling) and V6-B diagonal-Gaussian \texttt{q98.5} TTT results ($n=12$ seeds).}
+\label{tab:v6}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{V6-A Regime} & \textbf{Oracle Slope (Fitted)} & $\max/\min(r/h^2)$ & \textbf{$h=0.02$ RMSE / Contrast} & $p_{\mathrm{holm}}$ \\
+\midrule
+(i) Additive-Linear & $0.017\pm.010$ & --- & $3.54\times 10^{-8}$ (\texttt{float32} noise floor) & --- \\
+\textbf{(ii) Smooth-Coupled-Fluid} & $\mathbf{1.934\pm.024}$ ($\text{Fit}: 1.119\pm.103$) & $\mathbf{1.20}$ & \texttt{Fit} $0.001647$ vs.\ \texttt{IndepFlow} $0.018852$ ($\mathbf{11.45\times}$) & $\mathbf{0.0039}$ \\
+(iii) Rigid-Collision (finite-scale) & $1.371\pm.026$ & $4.26$ & $0.001782$ (oracle slope vs.\ Smooth: $-0.563$) & $\mathbf{0.0039}$ \\
+(iv) Multiplicative-Drift & $0.980\pm.016$ & $10.46$ & $0.007878$ (oracle slope vs.\ Smooth: $-0.954$) & $\mathbf{0.0039}$ \\
+\midrule
+\textbf{V6-B Method (3-SGD blocks)} & \textbf{Shifted MSE}$\downarrow$ & \textbf{Unshifted MSE}$\downarrow$ & \textbf{Unshifted Blocks} & $p_{\mathrm{holm}}$ vs.\ \texttt{Surprise} \\
+\midrule
+\texttt{No-Adapt} & $1.255\pm.065$ & $0.01308\pm.0019$ & $0.0$ & $\mathbf{0.0039}$ \\
+\texttt{Always-On-TTT} & $0.155\pm.028$ & $0.01319\pm.0019$ & $55.0$ & $0.470$ (shift) / $0.0332$ (unsh.) \\
+\texttt{Random-Trigger-TTT} (post-hoc) & $0.277\pm.045$ & $0.01312\pm.0019$ & $4.58$ & $\mathbf{0.0039}$ \\
+\textbf{\texttt{Surprise-Trigger-TTT}} (\texttt{q98.5}) & $\mathbf{0.151\pm.028}$ & $0.01314\pm.0019$ & $\mathbf{4.58}$ ($\mathbf{-91.7\%}$) & $\mathbf{0.0039}$ (blocks vs.\ Always-On) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{External Suites (Sealed): Official OGBench AntMaze v6.7 and Custom \texttt{pymunk} Cartan $\mathrm{SE}(2)$ Push-T / Distracting Push-T v6.8}
+\label{sec:external}
+
+To close both methodological caveats identified in v6.6 AntMaze (fused global gradient clipping and stride-4 transition calibration) and address v6.6's colored low-resolution planar $\mathrm{SO}(2)$ gap via Theorem~\ref{thm:p6} under verified zero-overlap rigid-body geometry, we executed two sealed 12-seed suites on RX~9070: official OGBench AntMaze v6.7 and a custom \texttt{pymunk} re-implementation of zero-overlap Push-T / Distracting Push-T v6.8 (superseding archived Push-T v6.7; structural ceilings under monochrome, $C_4$-cross, and official $96\times 96$ human-demo stress tests are noted in Section~\ref{sec:limitations}).
+
+\paragraph{Ext-1: Zero-Slice-Coupling Official OGBench AntMaze v6.7 (\texttt{antmaze-medium-navigate-v0} and \texttt{antmaze-large-navigate-v0}).}
+Following \citet{park2025ogbench} (\texttt{exp\_ext\_antmaze\_v67.py}, SHA-256 \texttt{b6fad2ca}, \texttt{ogbench 1.2.2}, \texttt{mujoco 3.3.7}, $2049.32\,\mathrm{s}$, $7{,}200$ official MuJoCo episodes, \texttt{max\_steps}=1000, full standardized 29D observations with \textbf{no privileged $(x,y)$ coordinate slicing}), all five training stages (\texttt{enc}, \texttt{iqe}, 36-slice \texttt{dyn\_ens}, separate \texttt{AdamW} \texttt{pi\_flat} and \texttt{pi\_low}) replace global clipping with vectorized per-slice \texttt{clip\_grad\_norm\_per\_slice\_(..., 5.0)} (read-only LLM-assisted code audit verified zero cross-slice gradient coupling in the v6.7 wrapper; note imported \texttt{base} helpers were audited separately). Our startup unit test (\texttt{max\_norm}=0.25) enforces MLP active clip $\ge 80\%$ (observed $100\%$, 20-step param diff $1.34\times 10^{-7}<10^{-6}$), IQE 1-step clipped grad diff $1.49\times 10^{-8}<10^{-6}$, and 15-step IQE param diff $3.27\times 10^{-5}<10^{-3}$ (observed $96.7\%$ clip, no IQE clip-rate lower bound in the gate, not bit-exact). Observed active IQE clip rates reached $\mathbf{12.77\%}$ (Medium) and $\mathbf{95.66\%}$ (Large) (\texttt{enc} $0.05\%$, rest $0\%$), showing why removing cross-seed clip coupling was essential. For split-conformal calibration \citep{lei2018conformal}, the 100 official \texttt{val} episodes are partitioned sequentially by disjoint \texttt{ep\_id} into 20/60/20 episodes: Part~A (20 episodes) fits fixed median scales $(s_u, s_{\mathrm{step}})$; Part~B (60 disjoint episodes, one uniformly sampled valid transition per episode, $n_{\mathrm{cal}}=60$, $\alpha=0.05$, $k=\lceil 61\times 0.95\rceil=58$) computes the order statistic $\hat{q}_{0.95}$; Part~C (20 episodes \emph{unused in fitting or calibration}, though full \texttt{val} entered no-feedback encoder/IQE diagnostics) records empirical coverage $0.9583$ (1/ep) / $0.9537$ (all trans.) on Medium and $0.9375$ / $0.9321$ on Large (slightly below nominal $0.95$ on Large). \emph{Strict conformal scope}: sequential episode slicing does not prove dataset exchangeability; under episode exchangeability, $k=58/60$ guarantees $\ge 58/61 \approx 0.9508$ score-acceptance rate strictly for a single uniformly sampled transition from a new exchangeable episode (not all transitions, prediction accuracy, or closed-loop adaptive planning; \texttt{HardHALT8} uses a soft fallback to \texttt{a\_mu} when all 8 proposals reject). Frozen diagnostics yield \texttt{val} $R^2(x,y) = \mathbf{0.8607}$ (min $0.7984$) / $\mathbf{0.9004}$ (min $0.8446$), 10-step \texttt{IQE} violation $0.0094 / 0.0433$, and 1st/2nd graph connectivity $0.787/0.780$ (Med) and $0.763/0.748$ (Lrg). Across zero-slice-coupling seeds (Table~\ref{tab:ext-antmaze}, exact \texttt{n\_pos/n\_tie/n\_neg} at $\texttt{tol}=10^{-12}$), \texttt{A3} (\texttt{1stOrder vs Flat-GCBC}: $0.6133/0.1600$ vs.\ $0.3017/0.0467$, $\mathbf{2.03\times/3.43\times}$), \texttt{A1} (\texttt{2ndOrder vs Flat-GCBC}: $0.5333/0.1383$, $\mathbf{1.77\times/2.96\times}$), and \texttt{A2} (\texttt{2ndOrder vs Flat-IQE-AWR}: $0.0917/0.0050$, $\mathbf{5.82\times/27.67\times}$) all pass Holm $\alpha<0.01$ ($p_{\mathrm{holm}} \le 0.00781$). Honestly, \texttt{A4} (\texttt{2ndOrder vs 1stOrder}, Med $-0.0800$ [$2/0/10$, $p_{\mathrm{holm}}=0.0479$: non-significant at primary $\alpha=0.01$, nominally $<0.05$ in the unfavorable direction], Lrg $-0.0217$ [$4/1/7$, $p_{\mathrm{holm}}=1.000$]; an empirical cross-domain observation that does not prove a topological mechanism) and \texttt{A5} (\texttt{HardHALT8 vs NoHALT8}, Med $-0.0017$ [$6/1/5$], Lrg $-0.0083$ [$5/1/6$], dead frac $3.20\%/4.10\%$, soft fallback $1.15\%/1.85\%$) are both \textbf{Not Supported}. \emph{Published OGBench absolute-baseline context}: our AntMaze v6.7 suite is a reduced-budget frozen-representation diagnostic ($2{,}000$ encoder, $5{,}000$ IQE, $2{,}000$ dynamics, and $12{,}000$ policy steps per seed); on \texttt{antmaze-large-navigate-v0}, our $3.43\times$ relative gain ($4.67\% \to 16.00\%$) remains substantially below the full-budget (1M-step) offline RL baselines reported in OGBench Table~4 \citep{park2025ogbench} (\texttt{GCBC} $24\%$, \texttt{QRL} $75\%$, \texttt{HIQL} $91\%$), so cross-paper absolute comparison requires equalized training budgets.
+
+\begin{table}[t]
+\centering
+\caption{External Benchmark 1 (v6.7 Sealed): Zero-slice-coupling official OGBench AntMaze (\texttt{antmaze-medium} and \texttt{antmaze-large-navigate-v0}, $n=12$ seeds via \texttt{clip\_grad\_norm\_per\_slice\_} + separate \texttt{AdamW}, 20/60/20 episode-grouped conformal calibration, $7{,}200$ MuJoCo episodes, $m=6$ Holm $\alpha < 0.01$).}
+\label{tab:ext-antmaze}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Planner (Zero-Slice-Coupling Frozen Repr.)} & \textbf{Medium Mean $\pm$ SD} & \textbf{Medium Tasks [T1--T5]} & \textbf{Large Mean $\pm$ SD} & \textbf{Large Tasks [T1--T5]} \\
+\midrule
+\texttt{Flat-GCBC} (hindsight baseline) & $0.3017 \pm 0.0439$ & $[.542,.383,.258,.083,.242]$ & $0.0467 \pm 0.0287$ & $[.083,.000,.100,.008,.042]$ \\
+\texttt{Flat-IQE-AWR} (no graph) & $0.0917 \pm 0.0529$ & $[.100,.358,.000,.000,.000]$ & $0.0050 \pm 0.0124$ & $[.025,.000,.000,.000,.000]$ \\
+\textbf{\texttt{1stOrder-Graph-SCG}} (650 nodes) & $\mathbf{0.6133 \pm 0.0977}^{\star}$ & $[.783,.875,.383,.208,.817]$ & $\mathbf{0.1600 \pm 0.0926}^{\star}$ & $[.333,.075,.167,.075,.150]$ \\
+\textbf{\texttt{2ndOrder-DeBruijn-SCG}} (650 nodes) & $\mathbf{0.5333 \pm 0.0819}^{\star}$ & $[.758,.792,.317,.108,.692]$ & $\mathbf{0.1383 \pm 0.0542}^{\star}$ & $[.325,.025,.233,.033,.075]$ \\
+\texttt{2ndOrder-Graph-NoHALT8} ($K_{\mathrm{prop}}=8$) & $0.4200 \pm 0.0786$ & $[.608,.642,.317,.017,.517]$ & $0.0633 \pm 0.0398$ & $[.175,.000,.083,.017,.042]$ \\
+\texttt{2ndOrder-Graph-HardHALT8} (20/60/20 cal.) & $0.4183 \pm 0.0669^{\star}$ & $[.617,.592,.300,.042,.542]$ & $0.0550 \pm 0.0309$ & $[.158,.000,.058,.017,.042]$ \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize $^{\star}$Zero-slice-coupling Holm-significant ($\alpha<0.01$, exact \texttt{n\_pos/n\_tie/n\_neg} at $\texttt{tol}=10^{-12}$): Med \texttt{A1} (\texttt{2nd vs GCBC}, $1.77\times$, $12/0/0$), \texttt{A2} (\texttt{2nd vs IQE}, $5.82\times$, $12/0/0$), \texttt{A3} (\texttt{1st vs GCBC}, $2.03\times$, $12/0/0$), and \texttt{A6} (\texttt{HardHALT8 vs GCBC}, $11/1/0$) all $p_{\mathrm{h}}=0.00293$; Lrg \texttt{A1} ($2.96\times$, $12/0/0$) \& \texttt{A2} ($27.67\times$, $12/0/0$) $p_{\mathrm{h}}=0.00293$, \texttt{A3} ($3.43\times$, $10/1/1$) $p_{\mathrm{h}}=0.00781$. Non-sig.\ (Not Supported): \texttt{A4} (\texttt{2nd vs 1st}, Med $-0.0800$ [$2/0/10$], $p_{\mathrm{h}}=0.0479$; Lrg $-0.0217$ [$4/1/7$], $1.000$), \texttt{A5} (\texttt{HardHALT8 vs NoHALT8}, Med $6/1/5$, Lrg $5/1/6$, both $p_{\mathrm{h}}=1.000$; dead $3.20\%/4.10\%$, soft fallback $1.15\%/1.85\%$), and Lrg \texttt{A6} ($6/3/3$, $1.000$). \emph{Budget context}: Reduced-budget frozen-repr.\ protocol ($12\text{K}$ policy steps); published full-budget (1M-step) OGBench Table~4 baselines \citep{park2025ogbench} on Large achieve \texttt{GCBC} $24\%$, \texttt{QRL} $75\%$, and \texttt{HIQL} $91\%$.}
+\end{table}
+
+\paragraph{Ext-2: Zero-Overlap Push-T and Distracting Push-T v6.8 --- Cartan Moving-Frame $\mathrm{SE}(2)=\R^2\rtimes\mathrm{SO}(2)$ Factorization.}
+Adapting \citet{chi2023diffusion} in genuine \texttt{pymunk 7.4.0} rigid-body dynamics with exact \texttt{shapely 2.2.0} polygon coverage $C = \mathrm{Area}(P_{\mathrm{block}} \cap P_{\mathrm{goal}}) / \mathrm{Area}(P_{\mathrm{goal}})$, strict IoU $= C/(2-C)$, and wrapped terminal angular error $|\Delta\theta|$ (\texttt{exp\_ext\_pusht\_v68.py}, SHA-256 \texttt{e77a2561}, $4211.95\,\mathrm{s}$, $120$ models across $12\times 2$ regime observations sharing 12 seeds, $192$ zero-collision BLAKE2b streams, $7{,}680$ closed-loop episodes, Distracting pixel-difference variance ratio $0.6600$), all five arms output a 16D latent and load identical within-seed factory-seeded \texttt{shared\_dyn\_sd} weights. \emph{Falsification-transparency disclosure (archived Push-T v6.7 superseded)}: post-release geometric auditing of archived v6.7 (\texttt{exp\_ext\_pusht\_v67.py}, SHA-256 \texttt{47ff56b5}) uncovered $332/768$ ($43.23\%$) initial test pusher/T-block geometric overlaps ($229/768$ with penetration margin $\ge 10$ workspace units), $15/768$ wall overlaps, $190/768$ goal overlaps, and $36.70\%$ training overlaps, producing $4.22\,\mathrm{px}$ mean ($19.38\,\mathrm{px}$ max) zero-action Step-0 solver ejection; v6.7 also inherited ambient cross-seed RNG in \texttt{make\_shared\_sd} and divided by per-coordinate \texttt{rot\_rms}. Push-T v6.8 remediates all three defects with startup unit tests and independent full-sweep verification: (a)~rejection sampling enforcing \texttt{WALL\_BOX\_SAFE} $[28,484]^2$ and $\texttt{AGENT\_R}+4.0$ clearance on all training, test, and goal poses ($0/256$ startup check; $0/768$ independent Shapely verification across all formal test scenes; $0.0\,\mathrm{px}$ / $0.0\,\mathrm{rad}$ zero-action ejection); (b)~factory-seeded \texttt{make\_shared\_sd\_factory} drawing strictly from each seed's isolated \texttt{dyn\_init} stream ($0.0$ cross-seed RNG diff); and (c)~paired isotropic RMS normalization over each 2D harmonic pair $(z_{2k}, z_{2k+1})$, preserving exact packaged discrete $C_4$ equivariance ($5.07\times 10^{-6}$ [$m=1$], $5.96\times 10^{-7}$ [$m=2$]). Archived v6.7 artifacts remain in the repository strictly as a superseded audit record. Implementing Theorem~\ref{thm:p6}, \texttt{Split-Cartan-SE2} ($221{,}968$ encoder / $307{,}218$ total trainable params---\textbf{$45.2\%$ fewer encoder parameters} than \texttt{Split-NoInnov}'s $405{,}080$ / $490{,}330$) combines: (1)~ego-decorrelated cross-time softmax-weighted pairing ($|t_b - t_a| \ge 6$, weights $\propto \exp(\|s_{\mathrm{ego}}(t_b) - s_{\mathrm{ego}}(t_a)\|/0.35)$, not \texttt{argmax}); (2)~Stage-1 $C_4$-symmetrized $5\times 5$ \texttt{HellingerC4FrameEncoder} ($12{,}961$ params incl.\ LayerNorms) trained with Hellinger spatial-support InfoNCE plus soft hinge compactness (\texttt{8.0 * relu(svar - 0.025)}) achieving moving-frame error $1.93\,\mathrm{px}$ (Clean) / $1.81\,\mathrm{px}$ (Distracting); and (3)~Stage-2 \texttt{SteerableHarmonicSO2Encoder} head ($6{,}467$ params; $m=1$ [4D] + $m=2$ [2D] on a fixed $16\times 16$ centered disc; raw Step-0 $C_4$ error $\le 1.33\times 10^{-6}$, constant error $6.02\times 10^{-8}$; paired-RMS packaged $C_4$ error $\le 5.07\times 10^{-6}$), requiring \textbf{zero labels during representation training} and \textbf{zero synthetic rotation augmentation} with $0/(12\times 2)$ bistable collapses. Two component ablations share identical \texttt{enc\_ego}: \texttt{Split-Cartan-NoSteer} ($231{,}347$ enc.\ params, sharing Stage-1 moving frame while swapping the steerable head for \texttt{NonSteerableGlimpseMLP} [$15{,}846$ params], co-varying basis, receptive field, and weight sharing) and \texttt{Split-Cartan-NoCT} ($221{,}968$ enc.\ params, downgrading temporal pairing to $\mathrm{lag}=1$ in \emph{both} Stage-1 frame and Stage-2 rotation training). Representation probes (\texttt{bXY\_lin}, \texttt{bRot\_lin}, \texttt{bSE2\_mlp}) are ground-truth supervised probes fit on the \emph{full 16D frozen latent} (not proving 6D-only identifiability). Table~\ref{tab:ext-pusht} shows:
+\begin{enumerate}
+  \item \textbf{15/16 in-script pre-specified Holm hypotheses pass at the primary $\alpha < 0.01$ threshold---all 15 unanimously ($12/0/0$, $p_{\mathrm{holm}}=0.00391$); Distracting \texttt{T7} is honestly Not Supported ($p_{\mathrm{holm}}=0.1274$)}: On 66.0\% Distracting Push-T, \texttt{Split-Cartan-SE2} lifts full-16D linear orientation probe \texttt{bRot\_lin} from $0.0044$ (\texttt{Split-NoInnov}) to $\mathbf{0.9227 \pm 0.0224}$ (\texttt{T1}: $+0.9183$, $12/0/0$, $p_{\mathrm{holm}}=0.00391$; Clean: $0.7769 \to \mathbf{0.9377 \pm 0.0136}$, $+0.1607$), full $\mathrm{SE}(2)$ \texttt{bSE2\_mlp} to $\mathbf{0.9429}$ (Clean $\mathbf{0.9650}$, \texttt{T2/T3} $12/0/0$), cuts 8-step rotation rollout RMSE by $52.5\%$ on Distracting ($0.7046 \to 0.3345$) and $18.5\%$ on Clean ($0.3997 \to 0.3259$, \texttt{T6} $12/0/0$), and cuts closed-loop terminal angular error by $31.5\%$--$34.4\%$ (Clean $0.4388 \to 0.3004\,\mathrm{rad}$, Dist.\ $0.4431 \to 0.2908\,\mathrm{rad}$, \texttt{T8} $12/0/0$). On terminal polygon coverage \texttt{final\_cov\_obj} (\texttt{T7}), Clean passes strongly at $+0.0736$ ($0.2893 \to \mathbf{0.3629}$, $12/0/0$, $p_{\mathrm{holm}}=0.00391 < 0.01$), whereas Distracting yields $+0.0113$ ($0.3307 \to 0.3420$, $10/0/2$, CI $[-0.0036, +0.0262]$, $p_{\mathrm{raw}}=p_{\mathrm{holm}}=0.1274$)---\textbf{Not Supported} once zero-overlap physics removes Step-0 ejection artifacts (exploratory shared-16D \texttt{E5} \texttt{final\_cov\_full} remains $+0.0742$ [$12/0/0$, $p_{\mathrm{raw}}=0.00049$] and $+0.0260$ [$11/0/1$, $p_{\mathrm{raw}}=0.00098$]).
+  \item \textbf{Component ablations pass Holm $<0.01$ unanimously ($12/0/0$) in both regimes}: Swapping the steerable head (\texttt{T4}, \texttt{NoSteer}) drops Distracting \texttt{bRot\_lin} by $-0.1153$ and Clean by $-0.0250$ (both $12/0/0$, $p_{\mathrm{holm}}=0.00391$); downgrading Stage-1+2 temporal pairing (\texttt{T5}, \texttt{NoCT}) drops \texttt{bRot\_lin} by $-0.5944$ on Distracting (inflating leakage to $0.2222$, \texttt{E2}: $-0.1891$, $12/0/0$) and $-0.4966$ on Clean (both $12/0/0$, $p_{\mathrm{holm}}=0.00391$).
+  \item \textbf{Complete exploratory reporting (\texttt{E1--E6}) and archived v6.6 $\cL_{\mathrm{innov}}$}: On Distracting Push-T, exploratory transient peak \texttt{max\_cov\_obj} (incl.\ $t=0$) observes $-0.0301$ (\texttt{E3}: $0.3642$ vs.\ $0.3943$, $0/0/12$, while \texttt{Split-NoInnov} ends at $0.4431\,\mathrm{rad}$ and $0.3307$ final coverage; Clean \texttt{E3} $+0.0060$, $7/0/5$, $p_{\mathrm{raw}}=0.2339$; reported purely as an exploratory observation without inferring unmeasured cost-allocation or torque mechanics); exploratory \texttt{E4} (\texttt{final\_strict\_iou\_obj}) is $+0.0530$ ($12/0/0$, $p_{\mathrm{raw}}=0.000488$) on Clean but $+0.0054$ ($9/0/3$, CI $[-0.0075, +0.0183]$, $p_{\mathrm{raw}}=0.3809$) on Distracting; exploratory \texttt{E6} (\texttt{Cartan vs NoSteer final\_cov}) is $+0.0256$ ($12/0/0$, $p_{\mathrm{raw}}=0.000488$) on Clean and $+0.0050$ ($9/0/3$, CI $[-0.0052, +0.0153]$, $p_{\mathrm{raw}}=0.2900$) on Distracting; \texttt{E1} leakage vs.\ \texttt{Mono-Base} on Distracting is $-0.0391$ ($0.0331$ vs.\ $0.0722$, $10/0/2$, unadjusted $p_{\mathrm{raw}}=0.0386$; N/A on Clean where leakage is hardcoded $0$); note \texttt{E1} compares only against \texttt{Mono-Base}, whereas \texttt{Split-Cartan-SE2}'s leakage ($0.0331$) is higher than \texttt{Split-NoInnov}'s ($0.0213$). Archived v6.6 dual explicit-input action-conditioned $\cL_{\mathrm{innov}}$ (\texttt{exp\_ext\_pusht.py}, SHA \texttt{077d88e4}, \texttt{T5/T6} $p_{\mathrm{holm}}\ge 0.217$) remains \textbf{Not Supported}.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{External Suite 2 (v6.8 Sealed Zero-Overlap Custom \texttt{pymunk}): Push-T (Clean) and Distracting Push-T (pixel-difference variance ratio $0.6600$, $0/768$ Shapely-verified overlaps, $0.0\,\mathrm{px}$ zero-action ejection, factory-seeded \texttt{shared\_dyn\_sd}, paired-RMS $C_4$ packaging, $12\times 2$ regime observations sharing $n=12$ seeds, $m=8$ Holm per regime). \texttt{Split-Cartan-SE2} uses $45.2\%$ fewer encoder parameters than \texttt{Split-NoInnov}, zero labels during representation training, and zero synthetic rotation augmentation; see Section~\ref{sec:limitations} for subsequent monochrome/cross/official-demo ceilings.}
+\label{tab:ext-pusht}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Regime $|$ Arm (Enc./Tot.\ Params)} & \texttt{bXY\_lin}$\uparrow$ & \textbf{\texttt{bRot\_lin}}$\uparrow$ & \textbf{\texttt{bSE2\_mlp}}$\uparrow$ & \texttt{leak}$\downarrow$ & \texttt{rot\_RMSE8}$\downarrow$ & \textbf{\texttt{fin\_cov}} (\texttt{sIoU})$\uparrow$ & \textbf{\texttt{angErr}} / \texttt{max\_cov} \\
+\midrule
+Clean $|$ \texttt{Mono-Base} ($402\text{K}/488\text{K}$) & $0.8075$ & $-0.0036\pm.0127$ & $0.4409\pm.0151$ & N/A & $0.7073$ & $0.2592$ ($0.1594$) & $0.5741$ / $0.3559$ \\
+Clean $|$ \texttt{Split-NoInnov} ($405\text{K}/490\text{K}$) & $0.8541$ & $0.7769\pm.0487$ & $0.8868\pm.0170$ & N/A & $0.3997$ & $0.2893$ ($0.1802$) & $0.4388$ / $0.3785$ \\
+Clean $|$ \texttt{Cartan-NoSteer} ($231\text{K}/317\text{K}$) & $0.9681$ & $0.9127\pm.0158$ & $0.9489\pm.0069$ & N/A & $0.3503$ & $0.3373$ ($0.2101$) & $\mathbf{0.2954}$ / $0.3550$ \\
+Clean $|$ \texttt{Cartan-NoCT} ($222\text{K}/307\text{K}$) & $\mathbf{0.9941}$ & $0.4411\pm.1269$ & $0.9245\pm.0273$ & N/A & $0.5649$ & $0.3534$ ($0.2251$) & $0.2985$ / $0.3743$ \\
+Clean $|$ \textbf{\texttt{Split-Cartan-SE2}} ($222\text{K}/307\text{K}$) & $0.9658$ & $\mathbf{0.9377\pm.0136}^{\star}$ & $\mathbf{0.9650\pm.0062}^{\star}$ & N/A & $\mathbf{0.3259}^{\star}$ & $\mathbf{0.3629}^{\star}$ ($\mathbf{0.2332}$) & $0.3004^{\star}$ / $\mathbf{0.3846}$ \\
+\midrule
+Dist.\ $|$ \texttt{Mono-Base} ($402\text{K}/488\text{K}$) & $0.5684$ & $-0.0069\pm.0090$ & $0.3425\pm.0308$ & $0.0722$ & $0.7079$ & $0.2389$ ($0.1453$) & $0.5664$ / $0.3497$ \\
+Dist.\ $|$ \texttt{Split-NoInnov} ($405\text{K}/490\text{K}$) & $0.8846$ & $0.0044\pm.0139$ & $0.5109\pm.0196$ & $\mathbf{0.0213}$ & $0.7046$ & $0.3307$ ($0.2094$) & $0.4431$ / $\mathbf{0.3943}$ \\
+Dist.\ $|$ \texttt{Cartan-NoSteer} ($231\text{K}/317\text{K}$) & $0.9524$ & $0.8074\pm.0473$ & $0.8847\pm.0274$ & $0.0273$ & $0.4115$ & $0.3369$ ($0.2100$) & $\mathbf{0.2876}$ / $0.3565$ \\
+Dist.\ $|$ \texttt{Cartan-NoCT} ($222\text{K}/307\text{K}$) & $\mathbf{0.9844}$ & $0.3283\pm.0640$ & $0.8865\pm.0221$ & $0.2222$ & $0.6098$ & $0.3333$ ($0.2079$) & $0.2984$ / $0.3569$ \\
+Dist.\ $|$ \textbf{\texttt{Split-Cartan-SE2}} ($222\text{K}/307\text{K}$) & $0.9503$ & $\mathbf{0.9227\pm.0224}^{\star}$ & $\mathbf{0.9429\pm.0134}^{\star}$ & $0.0331$ & $\mathbf{0.3345}^{\star}$ & $\mathbf{0.3420}^{\mathrm{ns}}$ ($\mathbf{0.2148}$) & $0.2908^{\star}$ / $0.3642$ \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize $^{\star}$Pre-registered Holm-significant at $\alpha<0.01$ ($p_{\mathrm{h}}=0.00391$, all $15/15$ unanimous $12/0/0$): Clean \texttt{T1--T8} ($8/8$) and Dist.\ \texttt{T1--T6, T8} ($7/8$). $^{\mathrm{ns}}$Dist.\ \texttt{T7} (\texttt{final\_cov\_obj} $+0.0113$, $10/0/2$, CI $[-.0036, +.0262]$, $p_{\mathrm{raw}}=p_{\mathrm{h}}=0.1274$) is \textbf{Not Supported}. Moving-frame error \texttt{frame\_err\_px}: Clean $1.93\pm 0.41\,\mathrm{px}$, Dist.\ $1.81\pm 0.24\,\mathrm{px}$. Exploratory (unadjusted $p_{\mathrm{raw}}$): \texttt{E1} (\texttt{leak vs Mono}) Dist.\ $-0.0391$ ($10/0/2$, $p=.0386$); \texttt{E2} (\texttt{leak vs NoCT}) Dist.\ $-0.1891$ ($12/0/0$, $p=.00049$); \texttt{E3} (\texttt{max\_cov\_obj}) Clean $+0.0060$ ($7/0/5$, $p=.234$), Dist.\ $-0.0301$ ($0/0/12$, $p=.00049$); \texttt{E4} (\texttt{sIoU}) Clean $+0.0530$ ($p=.00049$), Dist.\ $+0.0054$ (CI $[-.0075, +.0183]$, $p=.381$); \texttt{E5} (16D \texttt{final\_cov\_full}) Clean $+0.0742$ ($12/0/0$, $p=.00049$), Dist.\ $+0.0260$ ($11/0/1$, $p=.00098$); \texttt{E6} (\texttt{vs NoSteer final\_cov}) Clean $+0.0256$ ($12/0/0$, $p=.00049$), Dist.\ $+0.0050$ (CI $[-.0052, +.0153]$, $p=.290$).}
+\end{table}
+
+% =============================================================================
+\section{Honest Limitations, Epistemic Ledger, and Open Frontier}
+\label{sec:limitations}
+
+Table~\ref{tab:ledger} distills the epistemic status of SCG-JEPA v6.8, cleanly separating claim types (\texttt{[Proven]}, \texttt{[Hypothesis]}) and distinct empirical statuses (\texttt{Supported}, \texttt{Partial / Confounded / Conditional}, \texttt{Not Supported}, and \texttt{Falsified}).
+
+\begin{table}[t]
+\centering
+\caption{Complete epistemic boundary ledger for SCG-JEPA v6.8 across ten internal and external validation suites (LLM-assisted read-only code and statistical audit prior to external peer review; strictly separating \texttt{Not Supported} from \texttt{Falsified}).}
+\label{tab:ledger}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}L@{}}
+\toprule
+\textbf{Category} & \textbf{Specific Claims and Exact Valid Scope} \\
+\midrule
+\texttt{[Proven]} (8 new/tightened) + \texttt{[Lit.\ Scope]} (1) & \texttt{P1} (single-frame conditional MI $=0$ + stationary $C=[1,1]$ unknown-input state vs.\ joint observability); \texttt{P2} (scoped literature synthesis); \texttt{P3a} (memoryless inverse vs.\ P0-A); \texttt{P3b} (linear $m$-frame $A$-invariant rank formula, fixed-system $K\cap\im(\cC_k)\neq\{0\}$ + nilpotent example, uniform certificate $d_a\mid n$); \texttt{P4} (shared-$U$ causal $O(h^2)$ decomposition \eqref{eq:p4-bound} with non-equivalent Cond-$L^2$ vs.\ Envelope-$L^2$ bounds); \texttt{P5a} (exogenous $\cR_{\mathrm{free}}$ ego shielding); \texttt{P5b} ($\lambda_{\mathrm{ood}}\ge 0$ same-horizon additive OOD arbitrage); \texttt{P5c} (monotone limit triangle inequality + sufficient finite-action lower-continuous least fixed point + $\essinf$ counterexample); \textbf{\texttt{P6}} (Cartan moving-frame $\mathrm{SE}(2)=\R^2\rtimes\mathrm{SO}(2)$ origin-representation ambiguity; $C_4$ zero global constant bias on $b$-closed / full-plane support with finite-grid counterexample; raw \& paired-RMS $m\not\equiv 0\pmod 4$ circular-harmonic head exact discrete $C_4$ equivariance + nonzero constant/radial annihilation + 6D non-uniqueness remark). \\
+\texttt{Supported} (Scoped Internal \& External) & Velocity gap elimination (V1); v4 staged curriculum bundle eliminating bistability $4/12\to 12/12$ (V1-v4, post-hoc same-seed); v4 detached-rollout + warm-start IQE bundle curing slow collapse $-0.028\to 0.979$ (V2-v4, post-hoc same-seed); matched-encoder dual subspace factorization (V2c-1 $0.233\to 0.873/0.882$); \textbf{scoped low-res colored \texttt{pymunk} Cartan $\mathrm{SE}(2)$ factorization (zero-overlap custom Push-T v6.8, $0/768$ overlaps, $0.0\,\mathrm{px}$ ejection, $-45.2\%$ enc.\ params, 0 train labels / rot.\ aug.: full-16D probe \texttt{bRot\_lin} $0.938/0.923$ vs.\ $0.777/0.004$, \texttt{bSE2\_mlp} $0.965/0.943$, 15/16 Holm pass at $\alpha<.01$---all $12/0/0$, $p_{\mathrm{h}}=.00391$---subject to the three v6.9 generalization ceilings below)}; \textbf{zero-slice-coupling offline latent $Q_\omega$ graph subgoal planning} (V2c-2 2nd-order De Bruijn detour $0.000\to 0.465/0.401$, hits $0.395\to 0.121/0.128$; official 29D OGBench AntMaze v6.7 reduced-budget \texttt{A3} $2.03\times/3.43\times$, \texttt{A1} $1.77\times/2.96\times$, \texttt{A2} $5.82\times/27.67\times$, \texttt{A1--A3} $p_{\mathrm{holm}}\le 0.0078$); soft no-nuisance Gaussian/sphere mismatch (V3); $\cL_{\mathrm{ret}}$ \texttt{EncAUROC} recovery $+0.174$ (V4-B); V5 slope $+0.2156$, $\kappa=30$ net gains $+54.93/+57.47\,\mathrm{pp}$, raw $M=8$ OL diff $p=.000244$; V6-A oracle $1.934$ finite-scale slope \& $11.45\times$ fitted CondExp gain. \\
+\texttt{Partial / Confounded / Conditional} & \textbf{Cartan-$C_4$ generalization ceilings (subsequent v6.9 stress audit in companion Paper~\#2)}: the handcrafted $m\in\{1,2\}$ Cartan-$C_4$ module proved strictly scoped to colored low-resolution synthetic T-blocks, degrading under monochrome OOD ($R^2=0.432\pm 0.179$), collapsing on $C_4$-symmetric crosses ($0.017$), and stalling on official $96\times 96$ human demos ($0.132/0.090$, leakage $0.735$), motivating its retirement in Paper~\#2; V1 \texttt{exo\_suff} ($0.740<0.85$) \& Track~A; V2c-2 stacked \texttt{HardHALT} \& block-pushing ($0.234$--$0.258$ vs.\ $0.944$); Push-T v6.8 leakage ($0.0331$ vs.\ \texttt{Split-NoInnov} $0.0213$), exploratory \texttt{E3} (\texttt{max\_cov\_obj} Dist.\ $-0.030$, $0/0/12$), Dist.\ \texttt{E4/E6} CIs spanning zero, unadjusted \texttt{E1} ($p_{\mathrm{raw}}=.039$), and archived Push-T v6.7 (\texttt{47ff56b5}, $43.23\%$ initial overlap) superseded; AntMaze v6.7 reduced-budget frozen-repr.\ regime ($12\text{K}$ policy steps; Large $16.0\%$ remains well below 1M-step OGBench Table~4 \texttt{GCBC} $24\%$ / \texttt{QRL} $75\%$ / \texttt{HIQL} $91\%$), sequential split assuming exchangeability, Lrg \texttt{A6} non-sig., \& \texttt{HardHALT8} soft \texttt{a\_mu} fallback ($1.15\%/1.85\%$); V3 high-weight $\lambda\times\text{Sinkhorn}$ confounding \& bimodal torus; V4-A/B mixed outcomes; V6-B TTT causal rerun pending. \\
+\texttt{Not Supported} (No detectable gain; not equiv.) & \textbf{Distracting Push-T v6.8 \texttt{T7}} (\texttt{final\_cov\_obj} $+0.0113$, $10/0/2$, CI $[-0.0036, +0.0262]$, $p_{\mathrm{holm}}=0.1274$); \textbf{Archived action-conditioned $\cL_{\mathrm{innov}}$}: V2c-1 \texttt{R3--R8} $p_{\mathrm{holm}}=1.00$ and Push-T v6.6 dual explicit-input controls \texttt{T5/T6} $p_{\mathrm{holm}}\ge 0.217$; \textbf{AntMaze v6.7 \texttt{A4} (\texttt{2ndOrder vs 1stOrder}, $-0.080/-0.022$) and \texttt{A5} (\texttt{HardHALT8 vs NoHALT8}, $p_{\mathrm{holm}}=1.000$)}; \textbf{joint V5 \texttt{[H5-Adaptive]}} ($\kappa=1$ $-5.66\,\mathrm{pp}$, TOST $p=0.8070$, failing equivalence without proving inferiority at $\alpha=0.01$). \\
+\texttt{Falsified} (Empirical refutation) & Step-0 joint forward/inverse training (V1-v3 bistability); encoder-coupled multi-step ES (V2-v3 slow collapse); $Q_\omega\le 1.15$ shield (V2-v4), V2b-2 soft barriers, and standalone \texttt{CEM-HardHALT} detour gain (V2c-2 $0.0013$); un-gated two-level planning at $\kappa=1$ (\texttt{[H5-Forced]}, $-63.67\,\mathrm{pp}$). \\
+\texttt{[Hypothesis]} (Open) & \textbf{Multi-object slot-tracked \& 3D $\mathrm{SE}(3)$ Cartan moving frames} (generalizing Theorem~\ref{thm:p6} beyond single-object planar scenes) and \textbf{contact-aware rigid-body manipulation dynamics} (V2c block $0.258$ vs.\ $0.944$); \texttt{frozen\_params}($\psi_{\mathrm{FM}}$)+$r_{\psi_{\mathrm{ES}}}$ ODE-NLL gains; four-arm static--dynamic anomaly density separation; nonlinear slow-manifold projection $\Pi_0$; nonlinear deep visual history identifiability theory. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Four prioritized milestones define the remaining research frontier: (1)~\textbf{harmonic-free, symmetry-order-agnostic, multi-object, and 3D $\mathrm{SE}(3)$ object grounding plus contact-aware dynamics} replacing v6.8's handcrafted planar Cartan-$C_4$ module (whose subsequent v6.9 stress tests exposed monochrome, $C_4$-cross, and official $96\times 96$ human-demo ceilings; addressed in companion Paper~\#2) while tackling V2c's $0.258$ vs.\ $0.944$ block-pushing contact gap; (2)~\textbf{V5 single-factor $\kappa=1$ ablation, physical-span sensitivity, and nonlinear $\Pi_0$} disentangling width/params ($-15.15\%/-24.98\%$), seed, and candidate count ($86$ vs.\ $64$), testing matched physical training spans, and replacing linear SFA (\texttt{seed 3}); (3)~\textbf{V3/V4/V6-B targeted control reruns} decoupling $\lambda\times\text{OT}$, computing predicted-bin ECE and four-arm anomaly densities, and running causal validation-budget burst-matched TTT; and (4)~\textbf{nonlinear history identifiability and higher-order offline graph theory} extending Theorem~\ref{thm:p3b} beyond linear $A$-invariant quotients and formalizing when 2nd-order De Bruijn reachability graphs strictly dominate 1st-order graphs under non-Markovian hysteretic topologies.
+
+As an initial exploratory probe toward Milestone~(1) (specifically multi-view 2D slot tracking rather than true $\mathrm{SE}(3)$ pose estimation), Appendix~\ref{app:mvslot} documents a separate 3-seed 3D MuJoCo proof-of-concept (\texttt{SCG-JEPA v7.5-MVSlot}, distinct in architecture and numbering from companion Paper~\#2's 2D Push-T \texttt{v7.5.2}) and a structured hypothesis roadmap toward articulated 3D character motion; those exploratory findings are strictly segregated from the sealed 12-seed / 16-seed v6.8 confirmatory claims in Sections~1--8.
+
+% =============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+Building verifiable JEPA world models requires moving past collapse prevention toward explicit dynamical identifiability, structured moving frames, gradient isolation, higher-order offline reachability geometry, and adaptive multi-scale planning. Through exact counterexamples, nine rigorously scoped theoretical results, and ten script-pre-specified internal and sealed external RX~9070 GPU validation suites---spanning controlled diagnostics, reduced-budget official 29D OGBench AntMaze v6.7 navigation, and custom zero-overlap \texttt{pymunk} Push-T / Distracting Push-T v6.8 rigid-body manipulation---SCG-JEPA v6.8 illustrates how disciplined falsification turns brittle heuristics into clearly scoped architectural principles while keeping every unsupported hypothesis, subsequent generalization ceiling (monochrome, $C_4$-cross, and official human-demo limits of handcrafted Cartan-$C_4$ retired in companion Paper~\#2), and open frontier sharply delineated.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+% =============================================================================
+\appendix
+\section{V5 Per-Seed Diagnostics and IEEE-754 Numerical Verification}
+\label{app:details}
+
+\subsection{V5 Per-Seed Failure and Gate-Threshold Analysis}
+\label{app:v5}
+At $\kappa=30$, 13 of 16 sealed seeds in \texttt{Hier-ValGated} surpassed the $+15\,\mathrm{pp}$ net-gain threshold over \texttt{Flat-Short}, with \textbf{9 high-performing seeds} in $[0.789, 1.000]$ (seeds $1, 2, 8, 9, 10, 11, 12, 14, 15$: $0.7891, 0.9844, 0.7969, 0.9453, 1.0000, 0.8281, 0.8750, 0.9219, 0.8984$) and \textbf{4 intermediate seeds} (seeds $0, 4, 6, 7$: $0.3359, 0.4609, 0.6250, 0.3828$, mean $0.4512$). Three seeds underperformed:
+\begin{itemize}
+  \item \texttt{seed 3} (success $0.023$): Encoder state recovery was accurate ($\texttt{enc\_r2\_x}=0.968$), but linear unsupervised SFA achieved only $\texttt{slow\_r2\_x}=0.581$ (lowest across all 16 seeds; bypass $0.05$), isolating linear $\Pi_0$ vulnerability on nonlinear latent manifolds.
+  \item \texttt{seed 5} (success $0.039$): Elevated macro open-loop error ($\texttt{macro\_ol\_err}=0.919$, bypass $0.43$).
+  \item \texttt{seed 13} (success $0.094$): Fraction of episodes reaching $\max |x| \ge 0.45$ was $1.00$ (\texttt{byp} $=1.00$), yet goal completion remained $0.094$ (matching low $\kappa=10$ completion of $0.305$); because \texttt{byp} only detects crossing $|x| \ge 0.45$, it does not by itself diagnose complete bypass or a single terminal-drift cause.
+\end{itemize}
+In the transition zone ($\kappa=10$), three seeds remained below the fixed validation gate threshold $1.25$, causing substantial single-seed under-triggering losses relative to \texttt{Hier-Forced2L}: \texttt{seed 1} (self-ratio $1.10198\times$, \texttt{ValGated} $0.0000$ vs.\ \texttt{Forced2L} $0.1250$, $-12.5\,\mathrm{pp}$), \texttt{seed 8} ($1.12915\times$, $0.1797$ vs.\ $0.3359$, $-15.6\,\mathrm{pp}$), and \texttt{seed 11} ($1.18563\times$, $0.2734$ vs.\ $0.8594$, $\mathbf{-58.6\,\mathrm{pp}}$). This highlights the cost of a fixed hard threshold in intermediate timescale regimes.
+
+\subsection{IEEE-754 Float32 1-ULP Counterexample Verification for Algorithm~\ref{alg:jhalt}}
+\label{app:ulp}
+Consider $H=1$, $c_{\mathrm{step}} = 16.000005$, $C_{\mathrm{cap}} = q_{\mathrm{tail}} = 34.0$, and $\Delta_{\mathrm{halt}} = 10^{-6}$ in \texttt{torch.float32}. Computing \texttt{float(H)*step\_cost + q\_tail} casts $H c_{\mathrm{step}}$ to \texttt{float32} before adding $q_{\mathrm{tail}}$ ($50.000007629$), whereas computing \texttt{tensor(float(H)*step\_cost + float(C\_cap), float32)} adds in Python \texttt{float64} first ($50.000003815$), causing $\operatorname{nextafter}(\mathrm{max\_legal}, +\infty) = 50.000007629$ to tie \texttt{legal\_cost} exactly. Direct PyTorch verification confirms that Algorithm~\ref{alg:jhalt}'s same-dtype addition yields $\mathrm{legal\_cost} \le \mathrm{max\_legal}$ and finite $\operatorname{nextafter}$ achieves strict separation across all standard precisions:
+\begin{itemize}
+  \item \texttt{torch.float16}: $\mathrm{legal} = 50.000000000 \le \mathrm{max} = 50.000000000 < C_{\mathrm{exit}} = 50.031250000$;
+  \item \texttt{torch.float32}: $\mathrm{legal} = 50.000007629 \le \mathrm{max} = 50.000007629 < C_{\mathrm{exit}} = 50.000011444$;
+  \item \texttt{torch.float64}: $\mathrm{legal} = 50.000005000 \le \mathrm{max} = 50.000005000 < C_{\mathrm{exit}} = 50.000006000$;
+\end{itemize}
+paired with alive-first filtering prior to CEM top-$k$ elite selection (Algorithm~\ref{alg:jhalt}, lines~12--13).
+
+
+% =============================================================================
+\section{Exploratory Multi-View 2D Causal Slot Proof-of-Concept and 3D Character-Motion Outlook}
+\label{app:mvslot}
+
+\noindent\textbf{Strict Epistemic Boundary.}
+Everything in this appendix is \textbf{exploratory} (\texttt{[Hypothesis]} / 3-seed proof-of-concept) and is strictly segregated from the sealed 12-seed and 16-seed confirmatory claims of SCG-JEPA v6.8 in Sections~1--8. Because exact paired sign-flip tests at $n=3$ have minimum two-sided $p$-value $2/2^3 = 0.25 > 0.05$, we make \textbf{zero formal Holm significance claims} here and report population standard deviations (\texttt{ddof=0}, matching the archived JSON; note that companion Paper~\#2's 3-seed tables use sample \texttt{ddof=1}) alongside all three raw per-seed rates.
+
+\subsection{Multi-View 2D Causal Slot Architecture Without Object-State Supervision (\texttt{SCG-JEPA v7.5-MVSlot})}
+\label{app:mvslot-arch}
+
+As an exploratory probe toward Milestone~(1) in Section~\ref{sec:limitations}, we test whether SCG-JEPA's factorization extends beyond single-object planar Push-T to a multi-camera 3D simulator with visual distractors---specifically probing \textbf{multi-view 2D image-plane slot tracking} (no camera extrinsics, triangulation, depth, or $\mathrm{SE}(3)$ orientation estimation is performed). We evaluate \texttt{TriCamSCGv75MVSlot} (\texttt{bimanual\_scg\_v75\_mvslot.py}, SHA-256 \texttt{06bcc48e}) on a native \texttt{mujoco 3.3.7} arena (\texttt{NativeMuJoCo3DBimanualEnv}, \texttt{bimanual\_handoff\_scg\_rx9070.py}, SHA-256 \texttt{b34076cd}).
+
+\paragraph{Physics, Task, Conditions, and Fair Protocol.}
+The arena simulates two mocap-welded Cartesian translational parallel-jaw gripper stages (not articulated 6/7-DoF robot arms; \texttt{timestep}=0.004\,s, 12 substeps $=0.048\,\mathrm{s}$/step, \texttt{implicitfast} integrator, elliptic friction cone, red block $3.4\times 15.0\times 4.4\,\mathrm{cm}$, mass $0.065\,\mathrm{kg}$, block friction $(2.5,0.05,0.02)$, finger friction $(2.6,0.06,0.02)$, position-actuated slide jaws $k_p=220$, \texttt{max\_steps}=160). Observations comprise three $128\times 128$ RGB cameras (\texttt{agentview}, \texttt{left\_wrist}, \texttt{right\_wrist}) and 10D gripper proprioception (left/right tip positions and parallel-jaw slide openings; \textbf{no ground-truth object coordinates or manual masks}). Actions are 8D normalized translational increments and jaw open/close commands in $[-1,1]^8$. Hard translational workspace bounds restrict the left gripper ($y\in[-0.34,+0.035]$) from reaching the blue target pad at $(0,+0.23,0.402)$ and the right gripper ($y\in[-0.035,+0.34]$) from reaching the pick zone ($y\in[-0.21,-0.14]$), forcing a mid-air handoff. Success (\texttt{check\_success}) requires full release and clearance: right jaw open ($>0.022\,\mathrm{m}$), left tip retreated ($y\le -0.14\,\mathrm{m}$), right tip cleared ($>0.085\,\mathrm{m}$ from the block), and block resting on the blue pad ($<0.070\,\mathrm{m}$ planar radius, $z\in(0.40,0.46)\,\mathrm{m}$).
+
+All models train strictly on $M=1$ single-block scripted demonstrations (64 episodes/seed: \textbf{50\% static and 50\% with mid-air suspended sway before grasp}, 1,800 \texttt{AdamW} steps, batch size 64), share identical bounded sliding proprioception--action history $T_{\mathrm{hist}}=10$, predict 4-step action chunks ($K=4$), and run identical plain 1-step closed-loop execution (\texttt{exec\_steps}=1). We evaluate five conditions ($12$ episodes/seed each):
+\begin{itemize}
+  \item \texttt{Clean1}: single stationary red block (in-distribution).
+  \item \texttt{Yank1}: single red block under mid-air suspended sway before grasp (in-distribution; mid-air sway is \emph{not} zero-shot).
+  \item \texttt{Yank+2Dist}: one target red block under mid-air suspended sway plus two stationary identical red distractors in randomized slots (distractor count is zero-shot OOD; strict block-0 success).
+  \item \texttt{Static3(ID0)} and \texttt{Static3(Any)}: three stationary identical red blocks in randomized slots evaluated on shared initial seeds (\texttt{70000+...}) under strict hidden block-0 vs.\ any-red-block success.
+\end{itemize}
+\texttt{SCG-v75} uses no ground-truth object coordinates, no manual masks, no hand-crafted RGB/HSV or inference-time background-subtraction rules, and no \texttt{GlobalSpatialSoftmax2D} layers, totaling $\mathbf{304{,}316}$ parameters ($285{,}403$ trained in Phase~B excluding frozen $2{,}497$-param \texttt{obj\_net} and $16{,}416$-param post-freeze \texttt{HardCappedIQE})---26.4\% fewer parameters than the end-to-end baseline \texttt{INTACT-GlobalSSM-H10} ($\mathbf{413{,}388}$ params, using \texttt{GlobalSpatialSoftmax2D} on all three views with identical $T_{\mathrm{hist}}=10$, SADL regularization, JEPA/tangent-field losses, and 1-step execution). This comparison evaluates the complete \texttt{SCG-v75} pipeline against \texttt{INTACT-GlobalSSM-H10} on this dataset (not a FLOPs-matched component ablation and not a formal left/right wrist-swap equivariance proof).
+
+\paragraph{Architecture and Explicitly Disclosed Heuristics.}
+\begin{enumerate}
+  \item \textbf{Shared 3-Camera Patch Objectness $o_\phi(I)$ (Self-Supervised Phase-A Pseudo-Masks)}: A shared $4\times 4$-patch MLP (\texttt{Linear(48,48)} + \texttt{LayerNorm(48)} + \texttt{GELU} + \texttt{Linear(48,1)}, $2{,}497$ parameters including the 96 \texttt{LayerNorm} parameters) acts across all three views on the $32\times 32$ non-overlapping patch grid. Phase~A (300 steps) trains $o_\phi$ on self-supervised $t=0$ cross-episode median-difference pseudo-masks (\texttt{\_make\_t0\_masks\_3cam}) across all three cameras with multiplicative illumination jitter $\mathrm{Uniform}(0.65,1.15)$ (\texttt{pos\_weight}=20), then freezes $o_\phi$.
+  \item \textbf{Agentview 2D Bayesian Spatial Slot, Moving-First Init Rule, and 1-Step JEPA Filter}: Given predicted 2D center $\hat{c}\in[-1,1]^2$, weights $w_c(x)=\sigma(o_\phi(I_t)(x))\exp(-\|x-\hat{c}\|^2/(2\sigma_{\mathrm{av}}^2))$ ($\sigma_{\mathrm{av}}=0.16$ tracking, $0.18$ init) yield $Z_c=\sum_x w_c(x)$, visibility $g_{\mathrm{vis}}=Z_c/(Z_c+\kappa_{\mathrm{av}})$ ($\kappa_{\mathrm{av}}=0.8$), 2D centroid $u_c=\sum_x \frac{w_c(x)}{Z_c+\epsilon}x$, and a 24D local $3\times 3$-patch ($12\times 12$\,px) spatiotemporal descriptor. In \texttt{SCG-v75-2F}, applying the identical spatial gate $w_p=\sigma(o_\phi(I_{t-1}))\cdot\mathrm{gate}$ yields $\Delta u = \mathrm{clip}(10(u_c-u_p)g_{\mathrm{vis}}g_p,-2,2)$, which equals $0$ strictly when image patches inside the gate are \emph{pixel-identical} across frames (preventing asymmetric-gate centroid bias, though arm intrusion, shadows, occlusions, or rendering noise still induce nonzero pseudo-velocity at $10\times$ gain). Together these form a 29D 2D-plane slot $s_{\mathrm{obj}}=[u_c,\Delta u,\frac{1}{3}\log(1+Z_c),f_{\mathrm{av}}]$. At $t=0$, isotropic local maxima of $o_\phi(I_0)$ are ranked by a post-freeze \texttt{HardCappedIQE} ($C_{\mathrm{cap}}=12.0$; empirical triangle violation $\mathbf{0.0}$ across all 3 seeds on 512 random triples) under an explicit \emph{moving-first priority rule} preferring candidates with $\|\Delta u\|\cdot 0.1 > \tau_{\mathrm{mov}}$ (where the quantile-computed $\tau_{\mathrm{mov}}$ hit its upper clip ceiling $0.018$ on all 3 seeds, effectively acting as a fixed constant $0.018$). For $t\ge 1$, the 4-line Bayesian belief update fuses observation and a 1-step forward predictor \texttt{obj\_jepa\_pred} taking $[\sg(s_{\mathrm{ego}}), s_{\mathrm{obj}}, a_t]$ (trained with 15\% occlusion dropout): $s_{\mathrm{obj},t}=g_{\mathrm{av}}s_{\mathrm{obs},t}+(1-g_{\mathrm{av}})\hat{s}_{\mathrm{obj},t}$.
+  \item \textbf{Symmetric Cross-View 2D Wrist Slot Projection}: Two identically structured projectors $\pi_L,\pi_R$ ($12{,}675$ params each) map $[\sg(s_{\mathrm{ego}}),\sg(s_{\mathrm{obj}})] \mapsto (\hat{v}_i,\hat{c}_i)\in(0,1)\times(-1,1)^2$ without reading the wrist images directly. On $M=1$ training demos, they are trained against self-supervised wrist-slot targets $(v_{\mathrm{self},i}, u_{\mathrm{self},i})$ extracted by each wrist's own ungated Bayesian readout ($\kappa_w=4.0$; switching from self-supervised targets to projected $(\hat{v}_i,\hat{c}_i)$ after step~150 with 25\% symmetric wrist dropout). Each wrist applies the same local 2D Bayesian readout ($\sigma_w=0.40,\kappa_w=4.0$) with effective gate $g_{\mathrm{eff},i}=\hat{v}_i g_{\mathrm{obs},i}$ and shared appearance weights to produce a 20D wrist slot.
+\end{enumerate}
+
+\subsection{Exploratory 3-Seed Results, Single-Episode Diagnostic, and Honest Limitations}
+\label{app:mvslot-results}
+
+Across 3 seeds ($3 \times 3 \times 5 \times 12 = 540$ live MuJoCo rollouts; $1{,}224.51\,\mathrm{s}$ on RX~9070), \textbf{in-distribution training-set diagnostics} on visible frames ($v_{\mathrm{self}}>0.7$) yield self-supervised wrist projection L2 errors of $0.1347$--$0.1482$ (\texttt{left\_wrist}) and $0.0780$--$0.1081$ (\texttt{right\_wrist}) in normalized $[-1,1]^2$ image coordinates (not evaluated against simulator-projected 3D ground truth or held-out clutter frames). Table~\ref{tab:mvslot} reports all 3-seed means, population SDs, and raw per-seed rates; Figure~\ref{fig:v75-audit} illustrates one Seed-0 \texttt{Yank+2Dist} episode.
+
+\begin{table}[t]
+\centering
+\caption{Exploratory Appendix B (3-seed PoC, \texttt{bimanual\_scg\_v75\_mvslot.py}, SHA \texttt{06bcc48e}, 540 live MuJoCo rollouts; \textbf{no formal Holm claims at $n=3$}). Entries report 3-seed mean $\pm$ population SD (\texttt{ddof=0}) with raw per-seed rates $[s_0, s_1, s_2]$ below. Bold highlights the highest mean per column across the three evaluated methods (note no single SCG variant leads all columns; see Limitations).}
+\label{tab:mvslot}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Method (Params)} & \texttt{Clean1} & \texttt{Yank1} & \texttt{Yank+2Dist} & \texttt{Static3(ID0)}$^\dagger$ & \texttt{Static3(Any)} \\
+\midrule
+\texttt{INTACT-GlobalSSM-H10} ($413\text{K}$) & $72.2\pm 10.4\%$ & $61.1\pm 3.9\%$ & $2.8\pm 3.9\%$ & $11.1\pm 7.9\%$ & $44.4\pm 10.4\%$ \\
+\quad \scriptsize Per-seed $[s_0, s_1, s_2]$ & \scriptsize $[75.0, 58.3, 83.3]$ & \scriptsize $[58.3, 66.7, 58.3]$ & \scriptsize $[0.0, 8.3, 0.0]$ & \scriptsize $[16.7, 0.0, 16.7]$ & \scriptsize $[58.3, 41.7, 33.3]$ \\
+\texttt{SCG-v75-1F} ($304\text{K}$, 1-frame) & $\mathbf{83.3\pm 13.6\%}$ & $77.8\pm 10.4\%$ & $19.4\pm 15.7\%$ & $\mathbf{27.8\pm 3.9\%}$ & $\mathbf{72.2\pm 7.9\%}$ \\
+\quad \scriptsize Per-seed $[s_0, s_1, s_2]$ & \scriptsize $[100.0, 66.7, 83.3]$ & \scriptsize $[66.7, 75.0, 91.7]$ & \scriptsize $[8.3, 41.7, 8.3]$ & \scriptsize $[25.0, 33.3, 25.0]$ & \scriptsize $[83.3, 66.7, 66.7]$ \\
+\texttt{SCG-v75-2F} ($304\text{K}$, 2-frame) & $69.4\pm 10.4\%$ & $\mathbf{86.1\pm 3.9\%}$ & $\mathbf{55.6\pm 10.4\%}$ & $19.4\pm 15.7\%$ & $41.7\pm 18.0\%$ \\
+\quad \scriptsize Per-seed $[s_0, s_1, s_2]$ & \scriptsize $[58.3, 83.3, 66.7]$ & \scriptsize $[83.3, 91.7, 83.3]$ & \scriptsize $[41.7, 66.7, 58.3]$ & \scriptsize $[8.3, 41.7, 8.3]$ & \scriptsize $[50.0, 58.3, 16.7]$ \\
+\bottomrule
+\multicolumn{6}{@{}l@{}}{\scriptsize $^\dagger$\texttt{Static3(ID0)} contains three visually identical stationary red blocks with randomized unobservable target index; $1/3 = 33.3\%$ is the expected single-attempt chance rate (finite 12-episode seeds can fluctuate above $33.3\%$, e.g., $41.7\%$). Identical counts $[1,5,1]/12 = [8.3,41.7,8.3]$ in \texttt{1F Yank+2Dist} and \texttt{2F Static3(ID0)} are verified directly from the JSON.}
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/v75_3cam_slot_audit.png}
+\caption{Illustrative single Seed-0 \texttt{Yank+2Dist} rollout diagnostic (\texttt{rng=60000}, \texttt{SCG-v75-2F}). Overlays blend 58\% raw RGB with 42\% neural objectness heatmap $\sigma(o_\phi)$ (causing red blocks to appear orange); circles mark projected wrist center $\hat{c}_i$ (drawn radius $22\,\mathrm{px}$ vs.\ $1\sigma_w \approx 26\,\mathrm{px}$; green if $\hat{v}_i > 0.5$, gray otherwise). \textbf{Top ($t=0$)}: A stationary distractor appears in the top-left of \texttt{LeftWrist}, while the wrist gate stays closed ($\hat{v}_L = 0.10$, near output baseline) strictly from ego and \texttt{agentview} slot state (projectors do not inspect wrist images). \textbf{Middle ($t=8$)}: As the left gripper approaches the moving central target, both target and neighboring distractor appear in \texttt{LeftWrist}; the active gate ($\hat{v}_L = 0.98$) centers on the target while down-weighting (not hard-excluding, at $\sim 1.5\sigma_w$) the adjacent distractor. \textbf{Bottom ($t=26$)}: Partial track loss after the block slipped back onto the table---all three blocks remain unoccluded in \texttt{agentview} yet $g_{\mathrm{av}}=0.47$ fails to re-acquire the dropped block (an unlabelled distractor edge appears at bottom-right of \texttt{LeftWrist}), while \texttt{RightWrist} remains empty and quiet ($\hat{v}_R=0.11$).}
+\label{fig:v75-audit}
+\end{figure}
+
+\paragraph{Honest Tradeoffs and Scope Limits.}
+Four concrete limitations qualify these exploratory findings:
+\begin{enumerate}
+  \item \textbf{1-Frame vs.\ 2-Frame Tradeoff (Including Regression Below \texttt{INTACT})}: While \texttt{SCG-v75-2F} beats \texttt{INTACT-GlobalSSM-H10} on 3/3 seeds in \texttt{Yank+2Dist} ($55.6\%$ vs.\ $2.8\%$) and \texttt{Yank1} ($86.1\%$ vs.\ $61.1\%$), \texttt{SCG-v75-2F} \emph{underperforms both \texttt{SCG-v75-1F} and \texttt{INTACT}} on \texttt{Clean1} ($69.4\%$ vs.\ $83.3\%$ / $72.2\%$) and \texttt{Static3(Any)} ($41.7\%$ vs.\ $72.2\%$ / $44.4\%$, seed~2 at $16.7\%$). A plausible testable contributor is arm/shadow intrusion inside the 2-frame spatial gate generating $10\times$-amplified pseudo-velocity on stationary scenes.
+  \item \textbf{Purely 2D Image-Plane Slots}: No 3D geometry, depth, camera calibration, or $\mathrm{SE}(3)$ pose is estimated; extending to true 3D multi-view frames requires calibrated geometric projection or explicit 3D lifting.
+  \item \textbf{Fixed-Reset Assumption in Phase-A Pseudo-Masks}: Deriving $o_\phi$ targets from $t=0$ cross-episode median differences assumes fixed initial gripper resets and a largely stationary tabletop background. Unconstrained scenes with moving viewpoints or dynamic backgrounds require replacing this head with frozen pretrained dense visual features (e.g., DINOv2 as used in DINO-WM \citep{zhou2024dinowm}, or V-JEPA~2 \citep{assran2025vjepa2}) or motion-cued slot discovery.
+  \item \textbf{Exploratory Sample Size ($n=3$) and Pipeline Scope}: Confirmatory claims require $n \ge 12$ seeds with in-script pre-specified Holm families, compute-matched component ablations, and simulator-projected 3D evaluation of cross-view error.
+\end{enumerate}
+
+\subsection{Generalization Outlook (\texttt{[Hypothesis]}): Articulated 3D Character Motion}
+\label{app:character-motion}
+
+Although our experiments evaluate navigation and manipulation benchmarks, SCG-JEPA's structural primitives motivate a domain-general research hypothesis for articulated 3D character motion (locomotion, expressive gestures, and scene interaction)---noting explicitly that none of the theorems below are empirically validated on humanoid motion here:
+\begin{itemize}
+  \item \textbf{Symmetry Quotient on Floating-Base Articulated Configuration Space}: A floating-base skeleton lives in $\mathrm{SE}(3) \times \mathcal{Q}_J$, not $\mathrm{SE}(2) \times \mathrm{SO}(3)^J$. Under uniform gravity on flat ground, horizontal root translation and heading yaw form an $\mathrm{SE}(2)$ symmetry quotient (heading-canonical root representations are standard in character animation, e.g., PFNN and HumanML3D), while the remaining shape state comprises root height, root pitch/roll tilt, and bounded anatomical joint coordinates $\mathcal{Q}_J$ (typically hinges and limited ball-socket joints parameterized by continuous 6D pose representations \emph{and} Lie-algebra angular velocities $\mathfrak{so}(3)$, rather than unconstrained $\mathrm{SO}(3)^J$). Heading becomes singular when the root forward axis approaches vertical, and uneven terrain or static props break horizontal $\mathrm{SE}(2)$ symmetry. Moreover, \texttt{P3b} is a linear theorem whereas character contact transitions are hybrid and nonsmooth, so multi-frame \emph{velocity} observability (momentum additionally requires inertia tensors) requires a separate hybrid-system analysis.
+  \item \textbf{Multi-Modal Conditional Flow Matching (\texttt{A3})}: Character motion exhibits genuine multi-modality (distinct valid weight shifts and upper-body follow-throughs from the same posture); decoupled flow matching with Energy Score rollout refinement targets the over-smoothed mean poses of deterministic MSE predictors.
+  \item \textbf{Phase-Space Cost-to-Reach Quasimetrics and Conformal Coverage (\texttt{P5b}, \texttt{P5c})}: On phase state $(q, \dot{q})$, momentum-dependent \emph{cost-to-reach} is an asymmetric quasimetric (transitions themselves are dynamics, not metrics), while split-conformal support gating offers marginal in-support coverage guarantees rather than guaranteed anatomical validity.
+  \item \textbf{Slow--Fast Hierarchical Separation (\texttt{A5})}: Contact switching is a \emph{fast} discontinuous event and gait cycle phase oscillates at limb timescale ($\kappa = O(1)$, where V5 itself found no advantage for forced two-level hierarchy). Applicable slow macro variables ($\kappa \gg 1$) are instead long-horizon navigation paths, high-level style/task intent, and multi-skill sequencing.
+\end{itemize}
+\noindent\textbf{Explicit Physics and Evaluation Caveat.} Purely kinematic latent world models do \emph{not} enforce balance, centroidal momentum consistency, Coulomb friction cones, joint torque/angle limits, zero foot-sliding, or non-penetration. Achieving physically plausible 3D character motion requires separating (a)~kinematic post-cleanup (predicted contact labels plus contact-aware IK) from (b)~closed-loop physics tracking controllers (PD/torque simulation), and benchmarking explicitly on standard motion metrics: foot skate, floor/mesh penetration, floating height, and physics tracking success.
+
+\end{document}

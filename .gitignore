@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Experiment caches & generated outputs
+ogbench_data/
+ext_pkgs/
+runs/
+*.pt
+*.pth
+*.ckpt
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+paper/*.toc
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
