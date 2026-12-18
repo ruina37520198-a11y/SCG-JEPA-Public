@@ -1,0 +1,161 @@
+{
+  "benchmark": "SCG_JEPA_v10_1_Phase2A_Unified_Robotics_FlowJEPA",
+  "seed": 1,
+  "ckpt_used": "cache/v10_phase1b_ckpt_cube3d_distracting_ood_s1.pt",
+  "bimodal_pusht_obstacle": {
+    "Det_MSE_WorldModel": {
+      "bimodal_mode_hit_pct": 100.0,
+      "left_right_split_pct": [
+        50.0,
+        50.0
+      ],
+      "pillar_collision_pct": 0.0,
+      "goal_dist_final": 0.1035,
+      "collision_free_success_pct": 84.4
+    },
+    "FlowJEPA_Unguided": {
+      "bimodal_mode_hit_pct": 99.2,
+      "left_right_split_pct": [
+        49.2,
+        50.0
+      ],
+      "pillar_collision_pct": 0.0,
+      "goal_dist_final": 0.2825,
+      "collision_free_success_pct": 21.9
+    },
+    "FlowJEPA_GuidedODE": {
+      "bimodal_mode_hit_pct": 100.0,
+      "left_right_split_pct": [
+        50.0,
+        50.0
+      ],
+      "pillar_collision_pct": 0.0,
+      "goal_dist_final": 0.2673,
+      "collision_free_success_pct": 32.0
+    }
+  },
+  "astra_tk_anti_shortcut_audit": {
+    "same_action_diff_obj_l2": 4.5756,
+    "eff_only_intervention_to_obj_l2": 0.3344,
+    "obj_to_eff_isolation_ratio": 13.68,
+    "anti_shortcut_pass": true
+  },
+  "cube3d_latent_rollout": {
+    "seen": {
+      "det_mse_h4_obj": 0.0817,
+      "flow_best5_h4_obj": 0.0682,
+      "det_mse_h8_obj": 0.0965,
+      "flow_best5_h8_obj": 0.0814,
+      "flow_h8_apd": 0.7873
+    },
+    "ood_v1": {
+      "det_mse_h4_obj": 0.2589,
+      "flow_best5_h4_obj": 0.2468,
+      "det_mse_h8_obj": 0.2521,
+      "flow_best5_h8_obj": 0.2371,
+      "flow_h8_apd": 0.777
+    },
+    "ood_v2": {
+      "det_mse_h4_obj": 0.1259,
+      "flow_best5_h4_obj": 0.1177,
+      "det_mse_h8_obj": 0.1369,
+      "flow_best5_h8_obj": 0.1284,
+      "flow_h8_apd": 0.7784
+    }
+  },
+  "cube3d_live_wm8_comparison": {
+    "seen": {
+      "M1_policy_only": {
+        "success_rate": 0.7,
+        "native_env_sr": 0.7,
+        "mean_min_dist_cm": 8.19,
+        "n_episodes": 20
+      },
+      "DetMSE_WM8": {
+        "success_rate": 0.7,
+        "native_env_sr": 0.7,
+        "mean_min_dist_cm": 9.78,
+        "n_episodes": 20
+      },
+      "FlowJEPA_WM8": {
+        "success_rate": 0.8,
+        "native_env_sr": 0.8,
+        "mean_min_dist_cm": 8.66,
+        "n_episodes": 20
+      }
+    },
+    "ood_v1": {
+      "M1_policy_only": {
+        "success_rate": 0.6,
+        "native_env_sr": 0.6,
+        "mean_min_dist_cm": 13.01,
+        "n_episodes": 20
+      },
+      "DetMSE_WM8": {
+        "success_rate": 0.45,
+        "native_env_sr": 0.45,
+        "mean_min_dist_cm": 13.94,
+        "n_episodes": 20
+      },
+      "FlowJEPA_WM8": {
+        "success_rate": 0.65,
+        "native_env_sr": 0.65,
+        "mean_min_dist_cm": 9.41,
+        "n_episodes": 20
+      }
+    },
+    "ood_v2": {
+      "M1_policy_only": {
+        "success_rate": 0.6,
+        "native_env_sr": 0.6,
+        "mean_min_dist_cm": 12.88,
+        "n_episodes": 20
+      },
+      "DetMSE_WM8": {
+        "success_rate": 0.65,
+        "native_env_sr": 0.65,
+        "mean_min_dist_cm": 9.7,
+        "n_episodes": 20
+      },
+      "FlowJEPA_WM8": {
+        "success_rate": 0.65,
+        "native_env_sr": 0.65,
+        "mean_min_dist_cm": 9.85,
+        "n_episodes": 20
+      }
+    }
+  },
+  "total_wall_seconds": 206.6,
+  "bimodal_pusht_obstacle_fixed_symmetric": {
+    "Det_MSE_WorldModel": {
+      "bimodal_mode_hit_pct": 0.0,
+      "left_right_split_pct": [
+        0.0,
+        0.0
+      ],
+      "pillar_collision_pct": 100.0,
+      "goal_dist_final": 0.0943,
+      "collision_free_success_pct": 0.0
+    },
+    "FlowJEPA_Unguided": {
+      "bimodal_mode_hit_pct": 100.0,
+      "left_right_split_pct": [
+        48.0,
+        52.0
+      ],
+      "pillar_collision_pct": 0.0,
+      "goal_dist_final": 0.0277,
+      "collision_free_success_pct": 100.0
+    },
+    "FlowJEPA_GuidedODE": {
+      "bimodal_mode_hit_pct": 100.0,
+      "left_right_split_pct": [
+        48.0,
+        52.0
+      ],
+      "pillar_collision_pct": 0.0,
+      "goal_dist_final": 0.0221,
+      "collision_free_success_pct": 100.0
+    }
+  }
+}

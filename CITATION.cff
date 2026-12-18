@@ -1,14 +1,14 @@
 cff-version: 1.2.0
-title: "SCG-JEPA: Structured Controllable-Geometry Joint-Embedding Predictive Architectures (Papers #1 v6.8 & #2 v8.2)"
+title: "SCG-JEPA: Structured Controllable-Geometry Joint-Embedding Predictive Architectures (Papers #1 v6.8, #2 v8.2 & #3 CGF-JEPA v10.3)"
 message: "If you use the SCG-JEPA manuscripts, proofs, or benchmark scripts, please cite this repository."
 type: software
 authors:
   - alias: "ruina37520198-a11y"
     affiliation: "Independent Researcher, Taiwan"
     orcid: "https://orcid.org/0009-0005-2916-6121"
-version: "8.2"
+version: "10.3"
 doi: "10.5281/zenodo.25292372"
-date-released: "2026-12-16"
+date-released: "2026-12-17"
 license: MIT
 keywords:
   - JEPA
@@ -18,3 +18,6 @@ keywords:
   - equivariant representations
   - quasimetric learning
   - model-based planning
+  - causal gating
+  - rectified flow
+  - human pose completion

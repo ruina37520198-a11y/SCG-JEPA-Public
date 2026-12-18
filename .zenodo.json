@@ -1,8 +1,8 @@
 {
-  "title": "SCG-JEPA: Structured Controllable-Geometry Joint-Embedding Predictive Architectures (Papers #1 v6.8 & #2 v8.2)",
+  "title": "SCG-JEPA: Structured Controllable-Geometry Joint-Embedding Predictive Architectures (Papers #1 v6.8, #2 v8.2 & #3 CGF-JEPA v10.3)",
   "upload_type": "software",
-  "version": "8.2",
-  "publication_date": "2026-12-16",
+  "version": "10.3",
+  "publication_date": "2026-12-17",
   "access_right": "open",
   "license": "mit",
   "language": "eng",
@@ -20,6 +20,9 @@
     "spectral excess-autonomy",
     "equivariant representations",
     "quasimetric learning",
-    "model-based planning"
+    "model-based planning",
+    "causal gating",
+    "rectified flow",
+    "human pose completion"
   ]
 }

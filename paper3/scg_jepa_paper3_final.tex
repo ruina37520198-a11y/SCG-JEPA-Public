@@ -1,0 +1,679 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{parskip}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\captionsetup{font=small,labelfont=bf}
+
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+
+\title{\textbf{Causally Gated Zero-BatchNorm Visual Perception and Shared-Class Slot Flow Dynamics Across Manipulation and Root-Conditioned Human Pose Completion}}
+\author{SCG-JEPA Research Program}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Joint-Embedding Predictive Architectures (JEPAs) aim to support perception and control in latent space, yet practical implementations often rely on deployed \texttt{BatchNorm} (which couples foreground slots to batch background statistics under out-of-distribution shift), fixed crop zooms, spectral descriptors, or deterministic MSE rollouts. We present \textbf{CGF-JEPA}, a modular Zero-BatchNorm visual front-end ($1.87\text{M}$--$2.00\text{M}$ parameters) using a strict $7\times 7$ local-receptive-field unfold-MLP stem, sparse total-variation causal gates, cosine-bounded cross-attention, and bounded adaptive Soft-NMS glimpses (avoiding connected-component labeling and explicit \texttt{|FFT2|} branches), paired with separate domain-specific instantiations of a shared AdaLN-Zero slot rectified-flow Transformer class (\texttt{RelationalFlowJEPA}: $827\text{K}$ parameters for 3-slot visual robotics; $1.29\text{M}$ for 8-slot root-conditioned SMPL-22 human pose completion). Across 3-seed evaluations, CGF-JEPA avoids negative full 64-D OOD orientation collapse on Official 2D Push-T across all $3\text{ seeds}\times 2\text{ gates}$ ($+0.089$ vs.\ $-0.86$ to $-2.87$, though distracting ID orientation drops to $0.09$--$0.12$ and final coverage trails the $6.90\%$ stationary pusher). On 3D OGBench \texttt{visual-cube-single}, freezing the scene stem reduces multi-seed localization collapse ($0/3$ collapse; Locked Stem reaches $62.2\%$ Seen, $31.1\%$ OOD-v1, $37.8\%$ Voronoi---surpassing CALI-SV $35.6\%$ and LeWM-Wide $4.4\%$ on Seen, while trailing our heuristic-assisted predecessor \texttt{v9.1} at $56.7\%$ OOD-v1). On \texttt{visual-cube-double}, persistent tracking cuts identity switches $3\times$ ($9.96\%\to 3.43\%$), though native two-cube completion remains $0/15$. On root-conditioned SMPL-22 human pose completion (given ground-truth root trajectories at each step), anchor-grounded CGF-JEPA reduces 188-frame MPJPE from $4.31\text{ cm}$ (rigid transport) to $3.90\pm 0.05\text{ cm}$ ($+0.41\text{ cm}$, exact sign-flip $p=0.020/0.030/0.035$) with $3.41\pm 0.09\text{ cm/s}$ stance contact speed.
+\end{abstract}
+
+% =============================================================================
+\section{Introduction}
+\label{sec:intro}
+% =============================================================================
+Self-supervised world models based on Joint-Embedding Predictive Architectures (JEPAs)~\cite{lecun2022path,assran2023ijepa,bardes2024vjepa} predict future latent states rather than raw pixels, offering a principled route toward general-purpose perception and control. Yet when evaluated rigorously across out-of-distribution (OOD) visual distractors, multi-object manipulation, and 60-second 3D human motion, existing latent world models~\cite{zhou2024dinowm,maes2026lewm,li2026cali} reveal five persistent failure modes that force engineers into incompatible, domain-specific patchworks:
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+    \item \textbf{Normalization-induced OOD amplification.} Deployed \texttt{BatchNorm}~\cite{ioffe2015batchnorm} couples foreground slot scale to batch-level background statistics, causing unseen Voronoi or sharp-edge clutter to distort every latent channel and drive zero-shot OOD orientation accuracy deeply negative.
+    \item \textbf{Workspace-specific perception patchworks.} Combining separate coarse, local, foveal, and spectral (\texttt{|FFT2|}) encoders with connected-component heuristics (\texttt{ndimage}), fixed crop zoom ratios, and hand-coded symmetry harmonics inflates parameter counts and prevents zero-tuning transfer between 2D and 3D workspaces.
+    \item \textbf{Deterministic mode averaging.} Deterministic MSE predictors average multimodal futures into physically invalid states, driving straight through central obstacles in symmetric forks and accumulating $>200\text{ mm}$ skeletal bone inflation over 30-second human rollouts.
+    \item \textbf{Multi-object slot permutation.} Unordered saliency peaks~\cite{locatello2020slot} swap object indices across frames and between observations and goals, causing policies to subtract object~A's state from object~B's target.
+    \item \textbf{Kinematic distortion and evaluation confounds.} Linearly blending post-IK leg joints shrinks limbs quadratically; routing exact supplied root commands through lagged feedback penalizes turns; single-step teacher-forced training creates a copy-previous-state shortcut that drifts over long rollouts; whole-clip floor normalization leaks future heights into blind initial states; and permissive success thresholds can trigger false positives under zero robot actions.
+\end{enumerate}
+
+We investigate these failure modes within a modular Zero-BatchNorm architecture, \textbf{CGF-JEPA} (Figure~\ref{fig:arch}), building directly on our companion SCG-JEPA studies~\cite{scgjepa2026paper1,scgjepa2026paper2}. Rather than claiming one weight-shared cross-domain foundation model, CGF-JEPA pairs a reusable Zero-BN causal-glimpse visual front-end and an 8-slot $SE(2)$ kinematic front-end with separately trained instantiations of one shared slot-space rectified-flow Transformer class (\texttt{RelationalFlowJEPA}), coupled to equivariant visual control, persistent identity tracking, and exact geometric projection. Our contributions and honest empirical boundaries are fourfold:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+    \item \textbf{A Zero-BN causal-glimpse visual front-end} ($1.87\text{M}$--$2.00\text{M}$ parameters) pairing a strict $7\times 7$ local-receptive-field unfold-MLP scale-modulated stem, sparse causal gates trained with spatial total-variation consistency, cosine-bounded causal cross-attention, and bounded Soft-NMS glimpses ($\sigma\in[0.20,0.55]$)---removing deployed \texttt{BatchNorm}, connected-component labeling (\texttt{ndimage}), and explicit \texttt{|FFT2|} branches. Freezing the scene stem alongside the causal gate avoids multi-seed 3D collapse ($0/3$ across $n=3$ seeds) on Seen and Voronoi regimes, while openly quantifying the OOD-v1 regression relative to our heuristic-assisted predecessor (\texttt{v9.1}).
+    \item \textbf{A shared slot-space rectified-flow architecture class} (\texttt{RelationalFlowJEPA}) instantiated separately for 3-slot visual robotics ($827\text{K}$ parameters; evaluated on 1-seed / 20-episode latent reranking and best-of-5 rollout audits, with Push-T using a deterministic chunk actor) and 8-slot root-conditioned 3D human pose completion ($1.29\text{M}$ parameters; non-recurrent anchor-grounded residual flow).
+    \item \textbf{Worst-case bounds for Layer~1A and Layer~3} (Theorem~\ref{thm:cgattn} with explicit vacuity scope, Propositions~\ref{prop:p16}--\ref{prop:p37_40}) verified via 18 active plus 1 reverted-mechanism CPU unit tests (Appendix~\ref{app:invariants}).
+    \item \textbf{Transparent 3-seed cross-domain evidence and negative controls.} Primary benchmarks across 2D Push-T, 3D OGBench manipulation, and root-conditioned SMPL-22 pose completion are reported with unified sample standard deviations ($s_{n-1}$, $\mathrm{ddof}=1$), stationary-pusher and double-cube zero-action controls, direct comparison against our prior \texttt{v9.1} model, and full disclosure of development-set tuning, OOD regressions, and failed ablations.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_architecture.pdf}
+\caption{Overview of \textbf{CGF-JEPA}. Layer~1A (Zero-BN visual front-end) and Layer~1B (8-slot $SE(2)$-canonical kinematic front-end with causal initial-two-frame floor calibration) feed separately trained instantiations of one shared AdaLN-Zero slot rectified-flow Transformer class (Layer~2), coupled to Layer~3 equivariant control, persistent identity tracking, and exact geometric projection.}
+\label{fig:arch}
+\end{figure}
+
+% =============================================================================
+\section{Related Work}
+\label{sec:related}
+% =============================================================================
+\paragraph{JEPA and Visual World Models.}
+LeCun~\cite{lecun2022path} proposed Joint-Embedding Predictive Architectures to learn predictive world representations without pixel reconstruction, realized in vision and video by VICReg~\cite{bardes2022vicreg}, I-JEPA~\cite{assran2023ijepa}, V-JEPA~\cite{bardes2024vjepa}, and V-JEPA~2~\cite{assran2025vjepa2}. Recent theory has dissected slow-feature and noise-filtering implicit biases~\cite{sobal2022slow,littwin2024noisy}, Gaussian density regularization in LeJEPA~\cite{balestriero2025gaussian,balestriero2025lejepa}, and fundamental collapse, non-isotropy, velocity, and content-geometry blind spots~\cite{xu2026goodviews,sun2026sadl,das2026notisotropic,ren2026contentgeometry,zhang2026velocity,cheung2026onestep}. For control and physical planning~\cite{terver2025physical,terver2026ebjepa,balestriero2026counterfactual}, DINO-WM~\cite{zhou2024dinowm} builds latent dynamics atop frozen pre-trained ViT embeddings, while from-scratch benchmarks such as LeWorldModel (LeWM)~\cite{maes2026lewm}, joint world-action modeling in LeWAM~\cite{fu2026lewam}, and CALI-SV (our single-view $\Delta z$-ID adaptation of CALI~\cite{li2026cali}) evaluate compact self-supervised models directly on Push-T~\cite{chi2023diffusion,lerobot2024pusht} and OGBench~\cite{park2025ogbench}, alongside parallel efforts on object masking~\cite{nam2026causaljepa}, bisimulation~\cite{toso2026bisim}, controllability factorization~\cite{byrd2026cfjepa}, unstable-mode inverse dynamics~\cite{toso2026unstable}, search-free alignment~\cite{sun2026intact}, and long-horizon planning~\cite{oved2026shorthops,ren2026planningimitation}. Unlike BatchNorm-coupled global ViTs that collapse under unseen textures or 2D-specialized pipelines~\cite{scgjepa2026paper1,scgjepa2026paper2} that rely on fixed crop zooms, connected-component labeling, or explicit \texttt{|FFT2|} branches, CGF-JEPA learns a single strictly Zero-BN local-RF causal-glimpse front-end from scratch and applies one shared slot-space rectified-flow architecture class across visual robotics and root-conditioned 3D human pose completion.
+
+\paragraph{Object-Centric Slots, Normalization, and Rectified Flow.}
+Slot Attention~\cite{locatello2020slot} and DeepSets~\cite{zaheer2017deepsets} enable object-centric permutation-equivariant reasoning atop Transformer blocks~\cite{vaswani2017attention}, while FiLM~\cite{perez2018film} provides lightweight continuous conditioning and instance-local normalizations (\texttt{LayerNorm}~\cite{ba2016layernorm} and \texttt{RMSNorm}~\cite{zhang2019rmsnorm}) avoid the batch-coupling failure modes of \texttt{BatchNorm}~\cite{ioffe2015batchnorm}. Standard attention slots still leak unbounded background logits under OOD shift and swap indices across frames; we resolve both via cosine-bounded causal attention and persistent kinematic-appearance tracking. For multimodal dynamics and action chunking~\cite{chi2023diffusion}, Rectified Flow and Flow Matching~\cite{liu2023flow,lipman2023flow} inside AdaLN-Zero Transformers~\cite{peebles2023dit} replace MSE mode averaging with straight 4-to-8-step ODE trajectories, paired with Hindsight Experience Replay (HER)~\cite{andrychowicz2017her} for goal-conditioned manipulation.
+
+\paragraph{Articulated 3D Human Motion and Kinematic Projection.}
+SMPL~\cite{loper2015smpl}, AMASS~\cite{mahmood2019amass}, and world-grounded monocular recovery (GVHMR~\cite{shen2024gvhmr}) enable realistic 3D skeletal benchmarks, where prior generative and physical motion models such as HuMoR~\cite{rempe2021humor} and MDM~\cite{tevet2023mdm} highlight the difficulty of balancing pose realism against ground-contact fidelity. Neural human predictors trained with unconstrained joint regression frequently accumulate foot skating, floor penetration, and limb-length drift over 30--60 second horizons. CGF-JEPA combines strictly causal initial-two-frame floor calibration, anchor-grounded residual rectified flow, direct root command routing, calibration-only stratum shrinkage, exact reachable-shell leg IK with $1\text{ cm}$-bounded contact refinement, and provable tracking envelopes under biased references.
+
+% =============================================================================
+\section{Method: The Unified CGF-JEPA Architecture}
+\label{sec:method}
+% =============================================================================
+
+\subsection{Layer 1A: Unified Zero-BN Visual Front-End}
+Given an RGB image $x_t \in [0,1]^{3\times 64\times 64}$ (with parameter-free bilinear resizing for $96\times 96$ Push-T), our visual encoder produces $M+2$ typed slots: a global scene context slot $s_0\in\R^{16}$, a dedicated effector slot $s_{\mathrm{eff}}\in\R^{16}$, and $M$ object slots $s_{\mathrm{obj},m}\in\R^{32}$ ($64\text{-D}$ for $M=1$, $96\text{-D}$ for $M=2$). All deployed normalizations are strictly instance-local \texttt{LayerNorm} or \texttt{RMSNorm}~\cite{zhang2019rmsnorm} (no deployed \texttt{BatchNorm}; the spatial stem is implemented via $3\times 3$ patch unfolding followed by per-patch MLPs, functionally equivalent to stride-2 local convolutions without cross-patch pooling).
+
+\paragraph{Strict $7\times 7$ Local-RF Scale-FiLM Stem and Gated Glimpse Bypass.}
+Why do global ViT stems fail under unseen backgrounds? Because background patches pollute foreground tokens before any gating occurs. We therefore build a two-stage stride-2 $3\times 3$ unfold-MLP stem taking centered RGB plus exact in-patch local contrast $(p_k - p_{\mathrm{ctr}})$, preserving a mathematically exact $7\times 7\text{ px}$ receptive field on the $16\times 16$ scene token grid $u_{16}$. Continuous scale conditioning $\mathrm{FiLM}(\log\sigma)$ (scoped strictly to glimpse mode) and untied $1\times 1$ readouts let shared weights process both $64\times 64$ scenes ($\sigma=1.0$) and zoomed $32\times 32$ object glimpses ($\sigma_m\in[0.20,0.55]$), fusing a lossless $2\times 2$ merge of stride-2 edge features to preserve 3D facet bevels without \texttt{|FFT2|}.
+
+Training unfolds in three clean stages (detailed in Appendix~\ref{app:protocols}): (1) \emph{Offline causal discovery} trains a discarded spatial teacher with action-conditioned vs.\ autonomous and action-shuffled predictors using group-averaged signed causal surplus (eliminating per-sample ReLU noise bias), cross-episode static-fixture exclusion, and pure self-supervised spatial-compactness retries ($\mathrm{svar}\le 0.022$); (2) \emph{Gate locking} jointly refines the stem and sparse local causal gate $g(i,j) = \mathrm{clamp}((\sigma(\ell(i,j))-0.08)/0.92, 0, 1)$ under halo-free counterfactuals (flat fills, procedural clutter, $25\%$ rotated hard-edge bars), \texttt{unknown} masking on unverified persistent candidates, and explicit spatial total-variation consistency $\lambda_{\mathrm{TV}}\,\mathrm{TV}(p_{\mathrm{nom}}, p_{\mathrm{cf}})$ ($\lambda_{\mathrm{TV}}=0.60$); and (3) \emph{Frozen-scene representation learning} freezes both the causal gate and the scene stem core (\texttt{s1}, \texttt{s2}, \texttt{proj\_scene}), guaranteeing bit-exact $0.0\times 10^0$ localization drift during representation learning while training slot poolers and dynamics.
+
+Because freezing the scene stem preserves zero-collapse localization yet constrains $3\times 3$ spatial filter adaptation inside zoomed $32\times 32$ object crops, we optionally add a lightweight zero-initialized gated glimpse residual bypass ($+127\text{K}$ parameters, total $2.00\text{M}$, active strictly in glimpse mode):
+\begin{equation}
+\label{eq:glimpse_res}
+    u_{\mathrm{glimpse}}(x) = \bigl(1 + \tanh g_{\mathrm{gate}}(x)\bigr)\odot u_{\mathrm{base}}(x) + g_{\mathrm{out}}(x),
+\end{equation}
+where both $g_{\mathrm{gate}}$ and $g_{\mathrm{out}}$ initialize to exact zero. This provides multiplicative background attenuation and $3\times 3$ facet adaptation on glimpses while keeping the scene path and causal gates bit-exact invariant ($0.0\times 10^0$ drift) and maintaining the exact $7\times 7$ local receptive field.
+
+\paragraph{Cosine-Bounded Causal Attention and Adaptive Soft-NMS Glimpses.}
+The global scene slot $s_0$ aggregates $u_{16}$ via \emph{Cosine-Bounded Causal-Gated Cross-Attention} (Theorem~\ref{thm:cgattn}), normalizing projected queries and keys with capped logit temperature $|\ell_j|\le C=5.0$ and value norm $\norm{v_j}_2\le V=1.0$. Differentiable peak-windowed Soft-NMS extracts continuous sub-pixel centers and bounded spatial-variance scales $(\mu_m, \sigma_m)$ with $\sigma_m \in [0.20, 0.55]$ rather than a single task-specific zoom constant. Each zoomed $32\times 32$ crop is encoded into bounded $3\tanh(h/3)$ appearance features concatenated with ungated continuous coordinates $\mathrm{coord}(\mu_m,\log\sigma_m)$. During training only ($0$ deployed parameters), a masked-token JEPA objective, an unsigned spatial Sobel/Laplacian autocorrelation decoder (the spatial-domain dual of power spectra, avoiding an explicit \texttt{|FFT2|} branch), a planar rotation orbit predictor, and pre-LayerNorm covariance isotropy sharpen 3D orientation and prevent collapse.
+
+\subsection{Layer 1B: 8-Slot $SE(2)$-Canonical Kinematic Front-End (Root-Conditioned Task)}
+For articulated 3D human motion (SMPL-22~\cite{loper2015smpl} Y-up meters at $24\text{ Hz}$, extracted via GVHMR~\cite{shen2024gvhmr} across 60 real human clips), the evaluated task is \textbf{root-conditioned articulated pose completion}: at every step $t$, the exact ground-truth root command vector $c_t = [v_x, v_z, \omega_y, y_{\mathrm{pelvis}}]^\top \in \R^4$---encoding local horizontal velocity ($\text{m/s}$), yaw rate ($\text{rad/s}$), and pelvis world height ($\text{m}$)---is supplied to the model, which predicts upper- and lower-body joint poses relative to the given root path. Each pose is packed into $8$ typed $32\text{-D}$ slots in pelvis-centered heading-aligned coordinates. Ground elevation is calibrated causally from the minimum of the eight ankle/toe heights across initial frames $0$ and $1$, verified by shifting raw future frames $[2:]$ by $+10\text{ m}$ vertically and $-25\text{ m}$ horizontally prior to packing (exact invariance).
+
+\subsection{Layer 2: Shared-Class Slot-Space Rectified-Flow Dynamics}
+3-slot visual robotics ($[s_0, s_{\mathrm{eff}}, s_{\mathrm{obj}}]$, $d_{\mathrm{cond}}=5$, $d_{\mathrm{model}}=128$, $827\text{K}$ parameters) and 8-slot human pose completion ($d_{\mathrm{cond}}=14$, $d_{\mathrm{model}}=160$, $1.29\text{M}$ parameters, concatenating $c_t$ with 10-D rectified cumulative root displacement features $\phi(r_t,\psi_t)$) train separate instances of the same AdaLN-Zero slot Transformer class (\texttt{RelationalFlowJEPA}, depth $3$, $4$ heads; weights are not shared across domains, and 2D Push-T uses a deterministic chunk actor without Layer~2). Each instance minimizes weighted rectified-flow velocity matching~\cite{liu2023flow,lipman2023flow}:
+\begin{equation}
+\label{eq:rfm}
+    \mathcal{L}_{\mathrm{FM}} = \E_{\tau, S^{(0)}\sim \mathcal{N}(0,I)} \norm{v_\psi\!\left((1-\tau)S^{(0)} + \tau R_{t+1}, \tau \mid C_{\mathrm{ctx}}, c_t\right) - (R_{t+1} - S^{(0)})}_W^2.
+\end{equation}
+In visual robotics, $R_{t+1}=S_{t+1}$ and $C_{\mathrm{ctx}}=(S_{t-1}, S_t)$ support 8-rollout latent reranking. In root-conditioned 3D human pose completion, single-step teacher-forced context $(S_{t-1},S_t)$ induces a copy-$S_t$ shortcut that drifts over 188 frames; switching the class to \emph{anchor-grounded residual flow}---setting $R_{t+1}=(S_{t+1}-S_1)/\sigma_{\mathrm{res}}$ with fixed initial-frame anchor context $C_{\mathrm{ctx}}=(S_1, S_1)$, deterministic zero initial noise $S^{(0)}=0$, 4 fixed Euler steps, and a canonical 3D joint MSE term---turns inference into a \textbf{non-recurrent, deterministic regressor} conditioned on $(S_1, c_t, \phi(r_t,\psi_t))$. Because outputs are never fed back as inputs, recurrent pose drift and rollout divergence are structurally excluded by construction rather than learned empirically. For constrained generation, \emph{Windowed Energy-Guided ODE Integration} activates only for $\tau \ge 0.45$ with quadratic ramp $\eta(\tau)$, evaluates physical energies on the detached Tweedie endpoint $\hat{S}^{(1)} = S^{(\tau)}+(1-\tau)\mathrm{sg}(v_\psi)$, masks gradients strictly to permitted slots, and clips per-slot steps to $0.25\norm{v_\psi}$.
+
+\subsection{Layer 3: Equivariant Visual Control, Persistent Tracking, and Exact Kinematic Projection}
+For 3D visual manipulation, our policy applies coupled-pair DeepSets~\cite{zaheer2017deepsets} message passing with HER~\cite{andrychowicz2017her} and 8-step rectified-flow action chunking, trained with \emph{coupled-noise paired-view consistency} across nominal and counterfactual views and \emph{soft asymmetric jitter} on scene and effector slots when proprioception is available. In multi-object scenes, a \emph{persistent kinematic-appearance tracker} assigns candidate Soft-NMS peaks across frames and locks goal-to-track identities at $t=0$. For 3D human motion, four complementary mechanisms eliminate lag, skating, and skeletal distortion:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+    \item \textbf{Direct Root Command Routing.} When exact root commands $c_t$ are supplied, integrating $(p_t,\psi_t)$ directly from $c_t$ eliminates feedback lag while isolating pose prediction cleanly; uniform root feedback ($\beta=1-e^{-1/12}$) is reserved explicitly for noisy or biased independent references.
+    \item \textbf{Calibration-Only Stratum Shrinkage.} On held-out calibration clips, we partition frames into nominal, high-yaw-rate ($|\omega_y|>0.45\text{ rad/s}$), and large-height-change ($|\Delta h|>0.08\text{ m}$) strata and compute regularized residual gains $a_g \in [0,1]$ shrinking sparse regimes toward the pooled optimum.
+    \item \textbf{Exact Reachable-Shell Leg IK with $1\text{ cm}$ Bounded Contact Correction.} Rather than blending post-IK joints (which shortens limbs), we project velocity-guarded ankle targets onto the exact reachable shell intersected with floor clearance and solve the analytic knee circle. Over trial stance blends $w\in\{0,0.35,0.70,0.90,1.0\}$, we select the minimum slip-plus-edit solution strictly within $\rho=1.0\text{ cm}$ of the nominal leg pose, bounding frame MPJPE perturbation while cutting foot slip.
+    \item \textbf{Causal Flight Screening \& Multi-Lag Blind Bounds.} A causal $(2k+1)$-frame vertical curvature screen separates ballistic free-flight from affine contact trajectories, while damped lag-$k$ extrapolation bounds short-horizon blind forecasts.
+\end{enumerate}
+
+% =============================================================================
+\section{Theoretical Guarantees (Layer 1A and Layer 3)}
+\label{sec:theory}
+% =============================================================================
+Layer~1A's causal attention and Layer~3's tracking and geometric projection modules are backed by explicit mathematical bounds (complete proofs in Appendix~\ref{app:proofs}; Layer~1B and Layer~2 carry no worst-case dynamics theorems). Alongside these proofs, 18 active unit tests plus 1 reverted-mechanism diagnostic test verify exact algebraic identities and code behavior on CPU (Appendix~\ref{app:invariants}).
+
+\begin{theorem}[Tight Worst-Case OOD Bound for Cosine-Bounded Causal Attention]
+\label{thm:cgattn}
+Let $F$ be fixed foreground tokens with $\sum_{j\in F} g_j \ge \alpha > 0$ and $B$ be $n$ perturbed background or halo tokens with $0 \le g_j \le \delta$. Under post-projection cosine normalization ($|\ell_j|\le C$) and value norm cap ($\norm{v_j}_2 \le V$), the causal-gated cross-attention output $y(x) = (\sum_j g_j e^{\ell_j} v_j)/(\sum_j g_j e^{\ell_j} + \varepsilon)$ satisfies the sharp worst-case bound
+\begin{equation}
+\label{eq:cgattn_bound}
+    \norm{y(x) - y(x')}_2 \le \frac{2V n \delta e^C}{\alpha e^{-C} + \varepsilon + n \delta e^C}.
+\end{equation}
+In particular, exact sparse background gating ($\delta = 0$) guarantees $0.00$ scene-slot leakage regardless of OOD texture amplitude.
+\end{theorem}
+
+\begin{remark}[Practical Scope of Theorem~\ref{thm:cgattn}]
+With our deployed constants $C=5, V=1$, the denominator contains $\alpha e^{-C}$ while the numerator contains $n\delta e^C$, so Eq.~\eqref{eq:cgattn_bound} drops below $V$ only when $n\delta < \alpha e^{-10} \approx 4.5\times 10^{-5}\alpha$. In practice, the guarantee is tight at exact zero background gating ($\delta=0$) and otherwise vacuous; moreover, Theorem~\ref{thm:cgattn} assumes foreground tokens remain fixed (excluding gate mislocalization such as the $p_{90}\approx 30\text{ px}$ OOD-v1 tail) and covers only the global scene slot $s_0$ (which accounts for $10.5\%$ of OOD-v1 latent shift vs.\ $32.3\%$ effector and $57.2\%$ object slots).
+\end{remark}
+
+\begin{proposition}[Coupled-Pair Permutation Symmetry]
+\label{prop:p16}
+In our causal multi-object tracker, candidate peaks with evidence $s_{ij}$, pixel positions $p_{ij}$, kinematic anchor $a_i = x_{i,t-1} + 0.5(x_{i,t-1}-x_{i,t-2})$, and margin-gated EMA appearance prototype $\bar{a}_i$ are assigned by minimizing $-\log(10^{-4}+[s_{ij}]_+)+0.65\min(4,\norm{p_{ij}-a_i}_2^2/16)+0.80(1-\cos(\mathrm{app}_j,\bar{a}_i))$ over separated pairs ($j_0\neq j_1$, $\norm{p_{j_0}-p_{j_1}}\ge d_{\min}$). Feeding coupled pairs $(z_i, g_i)$ into $h_i = \phi(z_i, g_i-z_i, \Delta z_i, p, \sum_{j\neq i}\psi(z_j-z_i, g_j-g_i, p))$ with symmetric readout $\rho(h_1+h_2)$ is strictly invariant to simultaneous pair swaps $(z_1, g_1, \Delta z_1) \leftrightarrow (z_2, g_2, \Delta z_2)$. Under a goal-only swap ($g_1 \leftrightarrow g_2$), the input multiset to $\phi$ strictly changes whenever $g_1 \neq g_2$ and $(z_1,\Delta z_1) \neq (z_2,\Delta z_2)$ (whereas indistinguishable objects with $(z_1,\Delta z_1)=(z_2,\Delta z_2)$ preserve the multiset by symmetry; note that additive pooling $h_1+h_2$ is not globally injective in general).
+\end{proposition}
+
+\begin{proposition}[Exact Reachable-Shell Leg IK \& Uniform Root Tracking]
+\label{prop:p17_18}
+Convexly blending two equal-length post-IK limb vectors $u,v\in\R^3$ reduces squared limb length by exactly $w(1-w)\norm{u-v}_2^2$. Projecting velocity-guarded ankle and toe targets onto the reachable shell $\mathcal{S}(h;L_1,L_2)$ intersected with clearance plane $y_0=\max(g,g-b_y)$ prior to solving the analytic knee circle preserves all 21 bone lengths to machine precision ($<10^{-7}\text{ m}$) with zero floor penetration. Updating world root via $p_t = p^- + \beta(\bar{p}_t - p^-)$ and $\theta_t = \theta^- + \beta\,\mathrm{wrap}(\bar{\theta}_t - \theta^-)$ ($\beta = 1 - e^{-1/12}$) uniformly bounds tracking error over arbitrarily long rollouts under bounded per-step velocity bias.
+\end{proposition}
+
+\begin{proposition}[Residual Gain, Causal Flight Separation, and Optimal Blind Lag]
+\label{prop:p22_24}
+Relative to rigid pose transport $Z_0 = r_h + R_h q_j$, predicting local residual $V$ gives exact pre-solve MSE gain $G(\alpha)=2\alpha\langle D,V\rangle - \alpha^2\langle V,V\rangle$, and outward length restoration plus floor lift $s_h$ bounds per-joint shift by $s_h + \sum_{e\in\mathcal{P}(j)}\delta_{he}$. Over a causal $(2k+1)$-frame window with height uncertainty $\epsilon$, vertical curvature $C_t = y_{t-k}-\frac{1}{2}(y_{t-2k}+y_t)$ cleanly separates free-flight ($|C_t-C_*|\le 2\epsilon$, $C_*=\frac{1}{2}g(k\Delta)^2$) from affine motion ($|C_t|\le 2\epsilon$) whenever $C_* > 4\epsilon$. For blind damped extrapolation $F_k = z_t + \tau(1-e^{-h/\tau})(z_t-z_{t-k})/k$ under acceleration bound $A$, optimal lag is $k^*=2\sqrt{\epsilon/A}$.
+\end{proposition}
+
+\begin{proposition}[Stratum Shrinkage, $\rho$-Bounded Leg Correction, and Coupled Drift Envelope]
+\label{prop:p37_40}
+Partitioning calibration frames into command strata $g\in\{0,1,2\}$ with $\tau=188\,\overline{\norm{V}_2^2}$, regularized shrinkage $a_g = \mathrm{clip}\bigl((\sum_{t\in g} \langle D_t, V_t\rangle + \tau a_{\mathrm{pool}})/(\sum_{t\in g} \norm{V_t}_2^2 + \tau),\,0,\,1\bigr)$ minimizes regularized stratum MSE while surfacing empty calibration groups. Selecting reachable-shell stance blends under $\max_{j\in\mathcal{L}}\norm{z_j-z_j^0}_2\le\rho$ guarantees frame MPJPE perturbation $\le 6\rho/22$ ($0.273\text{ cm}$ at $\rho=1\text{ cm}$) with exact bone lengths and zero penetration. Under independent reference noise $(\epsilon_p,\epsilon_\psi)$ and command bias $(b_v,b_\omega)$ with $c=(1-\beta)/\beta$, uniform feedback satisfies the coupled envelopes $d_t \le D = \epsilon_\psi + c\Delta b_\omega$ and $e_t \le P = \epsilon_p + c\Delta(b_v + V_{\max}\min(2,D))$.
+\end{proposition}
+
+% =============================================================================
+\section{Experiments}
+\label{sec:experiments}
+% =============================================================================
+We evaluate \textbf{CGF-JEPA} over \textbf{3 random seeds} across all three domains; all reported standard deviations ($\pm$) throughout the paper use \textbf{sample standard deviation ($s_{n-1}$, $\mathrm{ddof}=1$)}. Complete per-seed tables, per-clip scores, and all diagnostic audits appear in Appendices~\ref{app:invariants}--\ref{app:perseed}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_cross_domain_3seed.pdf}
+\caption{\textbf{3-Seed visual benchmarks across 2D and 3D manipulation.} \textbf{(a)} On Official 2D Push-T, $1.87\text{M}$ CGF-JEPA avoids negative full 64-D zero-shot OOD orientation collapse across all $3\text{ seeds}\times 2\text{ gates}$ ($+0.089$), whereas archived baselines turn sharply negative ($-0.86$ to $-2.87$). \textbf{(b)} On 3D OGBench \texttt{visual-cube-single} (90 live episodes/regime), frozen-scene CGF-JEPA reaches $62.2\%$ Seen (vs.\ CALI-SV $35.6\%$, LeWM-Wide $4.4\%$), while median-candidate \texttt{dyn\_z} reranking does not improve Locked Stem and the glimpse bypass shifts Seen/OOD-v1 within noise. \textbf{(c)} Freezing the scene stem prevents multi-seed 3D localization collapse ($0/3$ across $n=3$ seeds), cutting centroid error $4.5\times$ and distractor leakage $6.6\times$ ($0.419\to 0.063$).}
+\label{fig:cross}
+\end{figure}
+
+\subsection{Domain 1: Official 2D Push-T (3-Seed Protocol)}
+We evaluate the $1.87\text{M}$ $64\times 64$ Zero-BN visual encoder on Official \texttt{lerobot/pusht} (episodes 0--159 train, 160--205 unseen test) and live \texttt{gym\_pusht/PushT-v0} (\texttt{pymunk 6.11.1}, 16 episodes, 200 steps, deterministic chunk actor---no Layer-2 flow model) across Seeds 0--2, directly comparing against archived 3-seed baselines (Table~\ref{tab:pusht}, Figure~\ref{fig:cross}a). \emph{Development-split disclosure:} Seed~0 served as the development seed for selecting $\lambda_{\mathrm{TV}}=0.60$, 1-Ch vs.\ 2-Ch gate comparison, and the auxiliary $\Delta z$ head check (hence Clean Seed~0 orientation $.537/.647$ exceeds Seeds~1--2 $.360/.326$ and $.379/.438$).
+
+\begin{table}[t]
+\centering
+\scriptsize\setlength{\tabcolsep}{3.2pt}
+\caption{\textbf{Official 2D Push-T (3-Seed Mean$\pm s_{n-1}$).} $1.87\text{M}$ $64\times 64$ Zero-BN encoder vs.\ archived 3-seed baselines. Stationary-pusher control achieves $6.90\pm 3.10\%$ 3-seed mean peak and final coverage ($9.15\%$ Seed~0).}
+\label{tab:pusht}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{Clean}} & \multicolumn{4}{c}{\textbf{Distracting + Unseen OOD}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}
+Model (Params) & Pos $R^2$ & Rot (L/M) & Live Peak & ID Pos & ID Rot (L/M) & \textbf{OOD 64D Rot} & \textbf{Live OOD} \\
+\midrule
+LeWM ($1.78\text{M}$)~\cite{maes2026lewm} & 0.883 & 0.117 / 0.046 & 21.0\% & 0.899 & --- & $-0.861$ & 12.3\% \\
+LeWM-Wide ($2.49\text{M}$)~\cite{maes2026lewm} & 0.888 & 0.122 / 0.086 & 13.4\% & 0.898 & --- & $-0.934$ & 11.1\% \\
+CALI-SV ($1.75\text{M}$)~\cite{li2026cali} & 0.864 & 0.127 / 0.114 & \textbf{30.7\%} & 0.895 & --- & $-2.870$ & 10.6\% \\
+SCG-v7.5 ($2.50\text{M}$)~\cite{scgjepa2026paper2} & 0.927 & \textbf{0.455 / 0.577} & 18.5\% & \textbf{0.928} & 0.389 / 0.489 & $-0.937$ & 13.8\% \\
+\midrule
+CGF-JEPA (2-Ch, $1.87\text{M}$) & --- & --- & --- & $0.515\pm.03$ & 0.124 / 0.122 & $\mathbf{+0.089\pm.03}$ & $13.7\pm 7.2\%$ \\
+CGF-JEPA (1-Ch, $1.87\text{M}$) & $\mathbf{0.933\pm.01}$ & $0.426 / 0.470$ & $23.2\pm 10.1\%$ & $0.518\pm.05$ & 0.106 / 0.090 & $\mathbf{+0.089\pm.06}$ & $14.6\pm 5.9\%$ \\
+\quad + Aux.\ $\Delta z$ Head (1-Ch) & $\mathbf{0.933\pm.01}$ & $0.426 / 0.470$ & $27.7\pm 3.8\%$ & $0.518\pm.05$ & 0.106 / 0.090 & $\mathbf{+0.089\pm.06}$ & $\mathbf{15.3\pm 4.3\%}$ \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\footnotesize\noindent
+Note: All $3\text{ seeds}\times 2\text{ gate variants}$ stay positive on full 64-D zero-shot OOD rotation ($0.39$--$0.42\text{ px}$ paired ID-to-OOD gate drift, $\mathrm{TV}=0.058$--$0.064$). Live OOD peak $15.3\pm 4.3\%$ is the best of four gate/head combinations ($14.6 / 15.3 / 13.7 / 13.0\%$, within $1\sigma$ of baselines). Clean final coverage is $12.8\pm 7.5\%$; distracting final coverage ($2.6\%$--$6.1\%$) ends below the $6.90\pm 3.10\%$ stationary pusher.
+\end{table}
+
+On Clean Push-T, CGF-JEPA surpasses all archived 3-seed baselines on block position ($0.933\pm 0.014$), exceeds LeWM and CALI-SV by $3.35\times$ on linear orientation ($0.426$ vs.\ $0.127$; MLP $0.470$, $26.4^\circ$), and reaches $27.7\pm 3.8\%$ live peak coverage with an auxiliary latent-delta head (though our ledger rejects the auxiliary head as a general default because it hurt 2-Ch and won only $1/3$ seeds on OOD). On Distracting Push-T, all $3\text{ seeds}\times 2\text{ gate variants}$ avoid the negative full-64D zero-shot OOD collapse seen in archived baselines ($+0.089$ vs.\ $-0.861$ to $-2.870$, paired gate drift $0.39\text{ px}$). Crucially, however, \emph{distracting ID orientation itself drops steeply} ($0.106/0.090$ 1-Ch, $0.124/0.122$ 2-Ch, with ID position $0.515$--$0.518$ vs.\ $0.895$--$0.928$ for baselines), so $+0.089$ reflects avoiding negative OOD drift rather than strong orientation recovery; by contrast, our 2D-specialized $96\times 96$ models~\cite{scgjepa2026paper2} reached $+0.500$ (\texttt{v8.0}) and $+0.396$ (\texttt{v8.1}) OOD orientation.
+
+Three additional caveats apply. First, distracting absolute centroid error remains $15.5\text{ px}$ due to offline discovery bias near the static green goal imprint at arena center. Second, distracting \emph{final} coverage ($2.6\%$--$6.1\%$) ends below the 3-seed stationary-pusher control ($6.90\pm 3.10\%$; $9.15\%$ on Seed~0), showing closed-loop distracting control is not yet effective; a 1-seed privileged-state error-injection check tested at $3.43\text{ px}$ and $23.9^\circ$ (Appendix~\ref{app:invariants}) shows sharp degradation at those two noise points. Third, our local 200-step chunk actor protocol differs from LeWAM Appendix~B.2~\cite{fu2026lewam} (25-step goal offset, 50-action budget, distinct from LeWorldModel~\cite{maes2026lewm}) and should not be compared across denominators.
+
+\subsection{Domain 2: 3D Visual Robotics (OGBench \texttt{cube-single} \& \texttt{cube-double})}
+\paragraph{3-Seed Single-Object Manipulation (90 Live Episodes/Regime).}
+Table~\ref{tab:cube3d} summarizes 3-seed evaluations on OGBench \texttt{visual-cube-single}~\cite{park2025ogbench} (success = block within $\le 4\text{ cm}$ at any step or native environment success; archived baselines used Seeds~0--2 while our v9.1/v10 runs used Seeds~1--3; note single-cube zero-action control was not separately run). On Clean 3D, single-channel CGF-JEPA achieves $0/3$ collapse ($1.15\pm 0.29\text{ px}$ centroid error), \texttt{bpos} $0.973\pm 0.007$, 3D yaw $R^2=0.109\text{ lin} / 0.409\text{ MLP}$ ($10.8^\circ$), and $58.9\pm 8.4\%$ live success (final distance $12.5\text{ cm}$).
+
+On Distracting 3D, our ablation exposes both the benefit of stem freezing and the cost of removing spatial heuristics (Figure~\ref{fig:cross}b,c). Leaving the scene stem unfrozen causes $2/3$ seeds to drift ($11.89\pm 9.37\text{ px}$ error, $\eta=0.419$, Seen $46.7\%$, OOD-v1 $31.1\%$, Voronoi $31.1\%$). Freezing the scene stem alongside the causal gate yields \textbf{$0/3$ collapse across $n=3$ seeds}, cutting centroid error $4.5\times$ ($2.62\pm 1.29\text{ px}$) and distractor leakage $6.6\times$ ($\eta=0.063$), with ID yaw $0.251\text{ lin} / 0.507\text{ MLP}$ ($9.1^\circ$; note OOD-v1 MLP yaw drops to $-0.147$ and Voronoi to $+0.127$). It lifts \textbf{Seen} ($46.7\%\to 62.2\%$, final distance $12.5\text{ cm}$; vs.\ CALI-SV $35.6\%$, LeWM-Wide $4.4\%$, and companion SCG-JEPA-3D~\cite{scgjepa2026paper2} $50.0\%$) and \textbf{Voronoi} ($31.1\%\to 37.8\%$, final $17.7\text{ cm}$), while leaving \textbf{OOD-v1} unchanged ($31.1\%$ vs.\ $31.1\%$, final $19.8\text{ cm}$). Adding the zero-initialized gated glimpse bypass ($2.00\text{M}$, ID yaw $0.275\text{ lin} / 0.517\text{ MLP}$, OOD-v1 $-0.207$, Voronoi $+0.106$) adds $+4/90$ OOD-v1 episodes ($31.1\%\to 35.6\%$, final $17.0\text{ cm}$, $2/3$ seeds) while dropping $-7/90$ Seen episodes ($62.2\%\to 54.4\%$) and leaving Voronoi direct unchanged ($37.8\%$)---well within single-seed 30-episode sampling noise (up to $\sim 20\%$ across dev iterations).
+
+\emph{Regression vs.\ our heuristic-assisted predecessor (\texttt{v9.1}) and development-set disclosure:} Table~\ref{tab:cube3d} directly includes our earlier \texttt{SCG-JEPA v9.1} (same Seeds~1--3, 30 eps/regime, same $\le 4\text{ cm}$ metric, but using fixed zoom $0.25$, \texttt{ndimage}, and \texttt{|FFT2|}), which reached $0.84\text{ px}$, $\eta=0.026$, $64.4\%$ Seen, \textbf{$56.7\%$ OOD-v1}, and \textbf{$44.4\%$ Voronoi}. Removing fixed zoom, \texttt{ndimage}, and \texttt{|FFT2|} in CGF-JEPA thus incurred a real $21$--$26\%$ OOD-v1 drop driven by $\approx 10\%$ tail outliers ($p_{90}\approx 30\text{ px}$) already present after Stage-2 gate locking on Seeds~2--3. Furthermore, the $25\%$ hard-edge bar counterfactuals were introduced after observing OOD-v1 shock, and the same 30-episode sets were evaluated across six development iterations; fresh held-out seeds remain required for strict confirmatory claims. Finally, the 3-seed ``Median-Cand.\ (\texttt{dyn\_z})'' column in Table~\ref{tab:perseed_cube} uses a deterministic residual network selecting the median of 8 policy candidates without goal scoring (not \texttt{RelationalFlowJEPA}) and degrades Locked Stem across all three regimes ($62.2\to 60.0\%$, $31.1\to 27.8\%$, $37.8\to 34.4\%$).
+
+\begin{table}[t]
+\centering
+\footnotesize\setlength{\tabcolsep}{3.1pt}
+\caption{\textbf{3D OGBench \texttt{visual-cube-single} (3-Seed, 90 live eps/regime; direct policy) and 1-Seed / 20-Ep Layer-2 Reranking.}}
+\label{tab:cube3d}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method & Collapse & ID Err (px) & Leak $\eta$ & Seen SR & OOD-v1 SR & Voronoi SR \\
+\midrule
+LeWM-Wide (Clean / Distr., S0--2)~\cite{maes2026lewm} & --- & --- & --- & 43.3\% / 4.4\% & --- & --- \\
+CALI-SV ($1.69\text{M}$, Clean / Distr., S0--2)~\cite{li2026cali} & --- & --- & --- & 62.2\% / 35.6\% & --- & --- \\
+CALI-SV-2.5M-Aug (Clean / Distr., S1--3) & --- & --- & --- & 71.1\% / 0.0\% & 0.0\% & 0.0\% \\
+SCG-JEPA v9.1 (zoom$.25$, \texttt{ndimg}, \texttt{FFT2}) & \textbf{0/3} & $0.84\pm.18$ & \textbf{0.026} & \textbf{64.4\%} & \textbf{56.7\%} & \textbf{44.4\%} \\
+\midrule
+CGF-JEPA Clean (1-Ch, S1--3) & \textbf{0/3} & $1.15\pm.29$ & 0.000 & $58.9\pm 8.4\%$ & --- & --- \\
+CGF-JEPA Distr.\ (w/o Frozen Stem) & 2/3 & $11.89\pm 9.4$ & 0.419 & 46.7\% & 31.1\% & 31.1\% \\
+\textbf{CGF-JEPA Distr.\ (Locked Stem)} & \textbf{0/3} & $2.62\pm 1.3$ & 0.063 & 62.2\% & 31.1\% & 37.8\% \\
+\textbf{CGF-JEPA Distr.\ (+ Glimpse Bypass)} & \textbf{0/3} & $2.65\pm 1.1$ & 0.060 & 54.4\% & 35.6\% & 37.8\% \\
+\midrule
+\multicolumn{7}{@{}l@{}}{\textit{Exploratory 1-Seed / 20-Ep Layer-2 Reranking (8 rollouts) on Earlier Unfrozen Seed-1 Checkpoint (Seed 2 collapsed):}} \\
+Direct Policy (No World Model) & --- & 1.06 & 0.04 & 70.0\% (14/20) & 60.0\% (12/20) & 60.0\% (12/20) \\
+Deterministic MSE World Model & --- & 1.06 & 0.04 & 70.0\% (14/20) & 45.0\% (9/20) & 65.0\% (13/20) \\
+CGF-JEPA Slot Flow World Model ($827\text{K}$) & --- & 1.06 & 0.04 & 80.0\% (16/20) & 65.0\% (13/20) & 65.0\% (13/20) \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\footnotesize\noindent
+Note: Success = cube within $\le 4\text{ cm}$ at any step or native env success; Locked Stem mean final distances are $12.5 / 19.8 / 17.7\text{ cm}$ (v9.1: $11.4 / 13.6 / 15.1\text{ cm}$). In the 1-seed Layer-2 latent rollout audit ($H\in\{4,8\}$), \emph{best-of-5} stochastic Slot Flow samples beat single-sample Det-MSE on $6/6$ cells ($H=8$ object MSE $0.081/0.237/0.128$ vs.\ $0.097/0.252/0.137$, $\mathrm{APD}=0.78$) and pass the contact-isolation audit ($13.68\times$); live reranking above uses 8 rollouts for both models on 20 episodes (same Seed-1 direct policy scored $66.7/46.7/70.0\%$ on 30 episodes, showing $\sim 13\%$ small-sample variance).
+\end{table}
+
+\paragraph{Exploratory Layer-2 Reranking, Bimodal Obstacle Tests, and Multi-Object Tracking.}
+On the earlier unfrozen Seed-1 checkpoint (20 episodes/regime, Table~\ref{tab:cube3d} bottom), \texttt{RelationalFlowJEPA} ($827\text{K}$ parameters) beats a capacity-matched deterministic MSE Transformer on $6/6$ multi-step horizons under \textbf{best-of-5 stochastic evaluation} (vs.\ single-sample MSE), and on 20 live MuJoCo episodes scores $16/20$ Seen ($+2$ eps vs.\ direct), $13/20$ OOD-v1 ($+4$ eps vs.\ Det-MSE, but only $+1$ ep vs.\ direct policy $12/20$), and $13/20$ Voronoi ($+1$ ep vs.\ direct). Full 3-seed / 90-episode Layer-2 planning on the Locked Stem checkpoint has not yet been run. On 2D bimodal obstacle tests, we report both variants from our result file candidly: on an initial asymmetric Push-T obstacle-pillar benchmark, Det-MSE achieved $84.4\%$ collision-free success vs.\ $21.9\%$ unguided / $32.0\%$ guided Flow; on the strictly symmetric bimodal obstacle-fork test (Appendix~\ref{app:invariants}, \#11), deterministic MSE collapses into the central barrier ($0\%$ mode hit, $100\%$ collision) whereas \texttt{RelationalFlowJEPA} achieves $100\%$ mode hit (GPU run: $48\%/52\%$ L/R; CPU invariant \#11: $40.2\%/59.8\%$), $0\%$ collision, and $100\%$ success, with windowed energy guidance cutting final goal error by $20\%$ ($0.0277\to 0.0221$).
+
+On \texttt{visual-cube-double} (1 seed, 15 episodes) under a strict $0/15$ zero-action control ($0\%$ moved cubes, $+0.01\text{ cm}$ drift), wiring our persistent tracker (Proposition~\ref{prop:p16}) cuts real-episode temporal identity switches $3\times$ ($9.96\%\to 3.43\%$), lifts goal-pair consistency ($55.86\%\to 60.65\%$), and beats 1-slot ablation on 2-cube localization ($7.03$ vs.\ $10.34\text{ px}$), 3D position ($0.809/0.665$ vs.\ $0.573/0.526$), matched yaw ($+0.234/+0.119$ vs.\ $-0.079/-0.106$), and live single-cube movement ($1/15 \approx 7\%$ moved, $+1.7$--$2.2\text{ cm}$). Native two-cube completion remains \textbf{$0/15$} because single-arm discovery still leaves the untouched second cube weakly localized at $t=0$ ($12.6$--$14.7\text{ px}$); full closed-loop multi-object control and upstream shadow-invariant multi-object discovery remain unintegrated future work.
+
+\subsection{Domain 3: Root-Conditioned 3D Articulated Human Pose Completion (SMPL-22, 3-Seed)}
+We evaluate on 60 real SMPL-22 clips at $24\text{ Hz}$ (36 fit / 12 calibration / 12 whole-clip unseen held-out) across 3 training seeds on the same 12 held-out clips under causal initial-two-frame floor calibration. Recall that exact ground-truth root trajectories (including pelvis height) are supplied at every frame: the task measures \emph{root-conditioned pose completion} rather than free-running motion forecasting. Results appear in Table~\ref{tab:humanoid} and Figure~\ref{fig:humanoid} (external baseline metrics archived in \texttt{results/v103\_external\_humanoid\_baselines\_scores.json}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_humanoid_3seed_p37_p40.pdf}
+\caption{\textbf{3-Seed root-conditioned 3D SMPL-22 pose completion (12 unseen clips, 188 frames, causal init-2 floor).} \textbf{(a)} Pose error vs.\ stance foot slip: anchor-grounded CGF-JEPA ($3.90\pm 0.05\text{ cm}$, $3.41\pm 0.09\text{ cm/s}$) reduces MPJPE by $0.41\text{ cm}$ ($9.5\%$) below rigid transport along the same root path ($4.31\text{ cm}$, $4.77\text{ cm/s}$; exact sign-flip $p=0.020/0.030/0.035$) and $0.32\text{ cm}$ below linear ridge ($4.22\text{ cm}$). \textbf{(b)} Per-clip 188-frame MPJPE across all 12 clips alongside 60-second biased-reference bound check ($2.26\pm 0.02\le 3.83\text{ cm}$).}
+\label{fig:humanoid}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\footnotesize\setlength{\tabcolsep}{3.0pt}
+\caption{\textbf{Root-Conditioned 3D SMPL-22 Pose Completion (188 frames = $7.83\text{ s}$, 12 unseen clips, 3 training seeds Mean$\pm s_{n-1}$).}}
+\label{tab:humanoid}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method & 24f (cm) & \textbf{188f (cm)} & 11-Clip & Turns & Contact (cm/s) & Fast-Foot \\
+\midrule
+World Hold (blind control) & 2.48 & 7.34 & --- & 10.45 & --- & --- \\
+Lagged Root Control + Leg IK & 1.95 & 4.86 & 4.10 & 8.38 & \textbf{2.68} & 32.43 \\
+\textbf{Direct Root Control + Leg IK} & 2.03 & 4.31 & 3.62 & 6.21 & 4.77 & \textbf{23.26} \\
+Linear Ridge + Shrinkage + Bounded IK & 1.79 & 4.22 & 3.45 & 6.87 & 2.85 & 32.03 \\
+\midrule
+CGF-JEPA (1-seed, lagged, no anchor)$^\ddagger$ & 2.01 & 4.71 & 3.96 & 8.25 & 2.92 & --- \\
+CGF-JEPA (w/o Bounded IK, pooled gain) & $\mathbf{1.74\pm.01}$ & $3.93\pm.07$ & $3.26\pm.04$ & $6.30\pm.10$ & $3.71\pm.05$ & $27.60\pm.44$ \\
+\textbf{CGF-JEPA (Full, 3-Seed)} & $1.83\pm.02$ & $\mathbf{3.90\pm.05}$ & $\mathbf{3.20\pm.05}$ & $6.28\pm.10$ & $3.41\pm.09$ & $28.54\pm.23$ \\
+\quad + Exploratory Turn Ramp (3-Seed)$^\dagger$ & $1.77\pm.03$ & $3.86\pm.05$ & $3.17\pm.04$ & $\mathbf{5.95\pm.05}$ & $3.44\pm.09$ & $25.49\pm.59$ \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\footnotesize\noindent
+Note: All 3 training seeds evaluate on the same 12 clips ($\pm$ reflects training-seed variance only; clip-level MPJPE spans $0.8$--$11.9\text{ cm}$). Full CGF-JEPA beats Direct Root Control ($4.31\text{ cm}$) by $+0.472/+0.397/+0.366\text{ cm}$ (exact paired sign-flip two-tailed $p=0.020/0.030/0.035$; 95\% bootstrap CIs $[.146,.766]$, $[.094,.664]$, $[.072,.604]$; $9/12$ clips/seed). Exact $0.000\text{ cm}$ root error, $0.0001\text{ mm}$ bone error, $0.000\text{ mm}$ penetration, and $0.00\%$ backwards knee are structural properties of direct root integration and post-projection (shared identically by the non-neural Direct Root Control baseline). $^\ddagger$ Earlier 1-seed run changing both context and root routing (not a single-factor ablation). $^\dagger$ Post-audit exploratory zero-support-stratum turn ramp ($s=0.1/\text{frame}$).
+\end{table}
+
+\paragraph{Root Routing, Anchor Conditioning, and Honest Scope.}
+Two design changes drive the improvement from $4.86$ to $3.90\text{ cm}$. First, diagnosing the 12 held-out clips revealed that routing exact supplied root commands through lagged feedback penalizes turns by $+2.17\text{ cm}$ ($8.38$ vs.\ $6.21\text{ cm}$) and inflates MPJPE by $+0.55\text{ cm}$ across $12/12$ clips, motivating direct root integration (hence the choice of direct routing was informed by held-out diagnostics, whereas stratum shrinkage gains were fit solely on the 12 calibration clips). Second, conditioning Layer~2 on anchor context $(S_1, S_1)$ avoids teacher-forced copy-$S_t$ collapse, reducing 188-frame pose error by \textbf{$0.41\text{ cm}$ ($9.5\%$)} relative to Direct Root Control ($4.31\to 3.90\pm 0.05\text{ cm}$, exact paired sign-flip $p=0.020/0.030/0.035$; likewise improving matched non-IK length-restored transport $5.78\to 5.35\pm 0.08\text{ cm}$), and by $0.32\text{ cm}$ relative to Linear Ridge ($4.22\text{ cm}$, untested for significance). Stance contact foot speed drops by $28.5\%$ relative to Direct Root Control ($4.77\to 3.41\pm 0.09\text{ cm/s}$), though note that Direct Root Control is the highest-skating baseline in Table~\ref{tab:humanoid} (Lagged $2.68$ and Ridge $2.85\text{ cm/s}$ skate less), turning error is slightly worse ($6.28$ vs.\ $6.21\text{ cm}$), and fast-foot ($>24\text{ cm/s}$) speed MAE increases ($28.54$ vs.\ $23.26\text{ cm/s}$). Verified frame pose edits stay $\le 0.241\text{ cm}$ across all 3 seeds ($0.230/0.241/0.236\text{ cm}$, within the $0.273\text{ cm}$ bound; $\le 0.248\text{ cm}$ at 60s). Because the 12 calibration clips contain $0$ high-yaw turning frames ($109$ in test), that calibration stratum had zero support; a post-audit exploratory ramp lowers turning error to $5.95\text{ cm}$ and MPJPE to $3.86\text{ cm}$.
+
+\paragraph{60-Second Structural Stress Checks, Flight Screening, and Blind Extrapolation.}
+In an earlier unprojected 48/12 recurrent benchmark (\texttt{v10\_humanoid\_p17\_p18\_causal.json}), an unprojected deterministic MSE predictor accumulated $209.4\text{ mm}$ bone error and $109.9\text{ cm}$ XZ drift over 30 seconds vs.\ $18.55\text{ mm}$ and $7.4\text{ cm}$ for unprojected Flow (note both trailed static hold $2.48\text{ cm}$ at 1 second: MSE $2.90\text{ cm}$, Flow $2.95\text{ cm}$). Because our final anchor-grounded regressor is non-recurrent and passes every frame through exact bone-length and floor projection, it remains finite by construction over a 60-second ($1{,}440$-frame) forward/backward command replay (no ground-truth pose target exists for this synthetic replay) with $0.0001\text{ mm}$ bone error, $0.000\text{ mm}$ penetration, $0.00\%$ backwards knee, $99.1$--$99.4\%$ contact across seeds, and $4.71\pm 0.10\text{ cm/s}$ 60s foot skate (evaluated under the 60s contact mask rather than the 188f common-contact speed). Under synthetic independent-reference bias ($b_v=0.04\text{ m/s}$, $b_\omega=0.03\text{ rad/s}$, $\epsilon_p=5\text{ mm}$, $\epsilon_\psi=0.005\text{ rad}$), all 3 seeds satisfy Proposition~\ref{prop:p37_40}'s coupled bound (peak XZ $2.26\pm 0.02\le 3.83\text{ cm}$, using $V_{\max}\approx 1.52\text{ m/s}$ measured as the maximum horizontal root speed of the evaluated trajectory; peak heading $0.0168\le 0.0194\text{ rad}$). Finally, the causal flight screen passes $512/512$ synthetic parabolas, rejects $512/512$ affine controls, and confirms $0$ real ballistic windows; short-horizon blind extrapolation beats hold at 1f ($0.176$ vs.\ $0.410\text{ cm}$, $12/12$) and 6f ($1.820$ vs.\ $2.389\text{ cm}$, $12/12$), whereas 188-frame blind neural rollouts ($9.89\text{ cm}$) still trail static hold ($7.34\text{ cm}$), underscoring that the model performs root-conditioned pose completion rather than autonomous long-horizon forecasting. Figure~\ref{fig:qualitative} shows curated low-error visual gating examples alongside a real 3D SMPL-22 skeletal rollout.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_qualitative_visual_skeleton.pdf}
+\caption{\textbf{Qualitative cross-domain examples across real visual frames and 3D SMPL-22 skeletons.} \textbf{(a)} Real Official 2D Push-T frames and curated low-error examples from the trained $2.00\text{M}$ CGF-JEPA encoder on 3D OGBench (Seen $0.27\text{ px}$, Unseen OOD-v1 $0.15\text{ px}$, Unseen Voronoi $0.18\text{ px}$; note dataset mean is $2.65\text{ px}$ with $p_{90}\approx 30\text{ px}$ OOD-v1 tails). \textbf{(b)} Real unseen 3D SMPL-22 pose rollout (\texttt{MusicSway\_Groove}) comparing Ground Truth, Rigid Transport, and CGF-JEPA over $7.8\text{ s}$, alongside continuous 30-second left/right toe elevation confirming $0.00\text{ mm}$ floor penetration.}
+\label{fig:qualitative}
+\end{figure}
+
+\subsection{Key Negative-Control Lessons}
+Three rigorous negative controls (full table in Appendix~\ref{app:invariants}) shaped CGF-JEPA's final design and highlight pitfalls that open-loop metrics alone miss:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+    \item \textbf{Open-loop predictability does not equal closed-loop control.} On distracting 3D cube latents under OOD-v1, open-loop linear ridge readout on the object slot alone beats the full 64-D representation on $72/80$ episodes ($Q=+0.002$ vs.\ $-0.329$). Yet hard-zeroing the scene and effector slots in live 30-episode MuJoCo control collapses success by \textbf{$-20.0\%$ mean} ($64.4\%\to 44.4\%$) by stripping visual gripper-cube contact cues---justifying soft asymmetric slot jitter over hard deletion.
+    \item \textbf{Hard effector vetoes blind grasped objects.} On \texttt{visual-cube-double}, subtracting a hard effector penalty ($-5g_{\mathrm{eff}}$) from the object gate alongside full hue rotation regressed tracking from $7.03\to 13.67\text{ px}$ (reverted), because gripper closure overlaps the grasped cube spatially and erases it mid-grasp.
+    \item \textbf{Small-split minimax allocation underperforms uniform allocation.} Under 12-clip calibration noise on human motion, uniform rank allocation ($0.876$) outperforms minimax allocation ($0.764$), cautioning against high-variance worst-case reweighting on small validation splits.
+\end{itemize}
+
+% =============================================================================
+\section{Limitations and Conclusion}
+\label{sec:conclusion}
+% =============================================================================
+\paragraph{Limitations.}
+Five concrete frontiers remain: (1) removing fixed zoom, \texttt{ndimage}, and \texttt{|FFT2|} leaves $\approx 10\%$ OOD-v1 tail outliers ($p_{90}\approx 30\text{ px}$) after gate locking on 3D Seeds~2--3, trailing our heuristic-assisted \texttt{v9.1} ($56.7\%$) and keeping final Seed~1 at $36.7\%$ Locked / $30.0\%$ Bypass; (2) full 3-seed / 90-episode Layer-2 \texttt{RelationalFlowJEPA} planning on the Locked Stem checkpoint and single-cube zero-action controls remain to be executed, and fresh held-out evaluation seeds are needed after iterative development; (3) native two-cube completion on \texttt{visual-cube-double} remains $0/15$ because upstream shadow-invariant multi-object discovery is not yet integrated without vetoing grasped objects at $t>0$; (4) distracting Push-T final coverage ($2.6\%$--$6.1\%$) still trails the $6.90\pm 3.10\%$ stationary-pusher mean ($9.15\%$ Seed~0); and (5) 7.8-second pure blind human forecasting ($9.89\text{ cm}$) trails world hold ($7.34\text{ cm}$), our 12 calibration clips lack high-yaw turning frames, and offline visual discovery still uses a discarded BatchNorm teacher and planar rotation augmentation.
+
+\paragraph{Conclusion.}
+\textbf{CGF-JEPA} demonstrates a reusable $1.87\text{M}$--$2.00\text{M}$-parameter Zero-BatchNorm causal-glimpse visual front-end and a shared-class slot rectified-flow architecture (\texttt{RelationalFlowJEPA}) instantiated separately across visual manipulation and root-conditioned 3D human pose completion. Our transparent 3-seed audit isolates both genuine gains (0/3 3D localization collapse on Seen/Voronoi, $3\times$ fewer two-cube identity switches, and significant $+0.41\text{ cm}$ pose completion gains on SMPL-22) and the exact remaining gaps---OOD tail localization, multi-object $t=0$ discovery, and true closed-loop world-model planning---that directly motivate next-generation recurrent interventional world models.
+
+\begingroup
+\footnotesize
+\begin{thebibliography}{50}
+\setlength{\itemsep}{1.5pt}
+\setlength{\parsep}{0pt}
+\setlength{\parskip}{0pt}
+\bibitem{scgjepa2026paper1}
+SCG-JEPA Research Program, ``SCG-JEPA: Structured controllable-geometry joint-embedding predictive architectures for verifiable world models,'' \emph{Companion Preprint (v6.8)}, 2026.
+\bibitem{scgjepa2026paper2}
+SCG-JEPA Research Program, ``SCG-JEPA (Paper \#2): Harmonic-free planar and 3D object grounding for pixel-to-latent world models,'' \emph{Companion Preprint (v8.2)}, 2026.
+\bibitem{lecun2022path}
+Y.~LeCun, ``A path towards autonomous machine intelligence (Version 0.9.2),'' \emph{OpenReview Position Paper}, 2022.
+\bibitem{bardes2022vicreg}
+A.~Bardes, J.~Ponce, and Y.~LeCun, ``VICReg: Variance-invariance-covariance regularization for self-supervised learning,'' in \emph{Proc.\ ICLR}, 2022.
+\bibitem{sobal2022slow}
+V.~Sobal, Jyothir~S~V, S.~Jalagam, N.~Carion, K.~Cho, and Y.~LeCun, ``Joint embedding predictive architectures focus on slow features,'' in \emph{NeurIPS Workshop on Self-Supervised Learning: Theory and Practice}, 2022.
+\bibitem{assran2023ijepa}
+M.~Assran, Q.~Duval, I.~Misra, P.~Bojanowski, P.~Vincent, M.~Rabbat, Y.~LeCun, and N.~Ballas, ``Self-supervised learning from images with a joint-embedding predictive architecture,'' in \emph{Proc.\ CVPR}, 2023.
+\bibitem{bardes2024vjepa}
+A.~Bardes, Q.~Garrido, J.~Ponce, X.~Chen, M.~Rabbat, Y.~LeCun, M.~Assran, and N.~Ballas, ``Revisiting feature prediction for learning visual representations from video,'' \emph{TMLR}, 2024.
+\bibitem{littwin2024noisy}
+E.~Littwin, O.~Saremi, M.~Advani, V.~Thilak, P.~Nakkiran, C.~Huang, and J.~Susskind, ``How JEPA avoids noisy features: The implicit bias of deep linear self distillation networks,'' in \emph{Proc.\ NeurIPS}, 2024.
+\bibitem{assran2025vjepa2}
+M.~Assran, A.~Bardes, D.~Fan, Q.~Garrido, R.~Howes, et al., ``V-JEPA 2: Self-supervised video models enable understanding, prediction and planning,'' \emph{arXiv:2506.09985}, 2025.
+\bibitem{balestriero2025gaussian}
+R.~Balestriero, N.~Ballas, M.~Rabbat, and Y.~LeCun, ``Gaussian embeddings: How JEPAs secretly learn your data density,'' \emph{arXiv:2510.05949}, 2025.
+\bibitem{balestriero2025lejepa}
+R.~Balestriero and Y.~LeCun, ``LeJEPA: Provable and scalable self-supervised learning without the heuristics,'' \emph{arXiv:2511.08544}, 2025.
+\bibitem{zhou2024dinowm}
+G.~Zhou, H.~Pan, Y.~LeCun, and L.~Pinto, ``DINO-WM: World models on pre-trained visual features enable zero-shot planning,'' in \emph{Proc.\ ICML}, 2025.
+\bibitem{maes2026lewm}
+L.~Maes, Q.~Le~Lidec, D.~Scieur, Y.~LeCun, and R.~Balestriero, ``LeWorldModel: Stable end-to-end joint-embedding predictive architecture from pixels,'' \emph{arXiv:2603.19312}, 2026.
+\bibitem{fu2026lewam}
+M.~Fu, T.~Siebert, E.~Halicki, and R.~Balestriero, ``LeWAM: End-to-end world and action modeling with JEPAs,'' \emph{arXiv:2610.12818}, 2026.
+\bibitem{li2026cali}
+J.~Li and Z.~Song, ``Invariance is not enough: Action-grounding for distractor-robust planning with JEPA world models,'' \emph{arXiv:2612.07779}, 2026.
+\bibitem{terver2025physical}
+B.~Terver, T.-Y.~Yang, J.~Ponce, A.~Bardes, and Y.~LeCun, ``What drives success in physical planning with joint-embedding predictive world models?,'' \emph{TMLR}, 2026.
+\bibitem{terver2026ebjepa}
+B.~Terver, R.~Balestriero, M.~Dervishi, D.~Fan, Q.~Garrido, T.~Nagarajan, K.~Sinha, W.~Zhang, M.~Rabbat, Y.~LeCun, and A.~Bar, ``A lightweight library for energy-based joint-embedding predictive architectures,'' \emph{arXiv:2602.03604}, 2026.
+\bibitem{nam2026causaljepa}
+H.~Nam, Q.~Le~Lidec, L.~Maes, Y.~LeCun, and R.~Balestriero, ``Causal-JEPA: Learning world models through object-level latent masking,'' in \emph{Proc.\ ICML}, 2026.
+\bibitem{toso2026bisim}
+L.~F.~Toso, D.~Shadunts, Y.~Lu, G.~Geng, N.~Sharma, D.~Zhan, N.~H.~Nguyen, and J.~Anderson, ``JEPA-Bisim: Learning robust visual representations for planning with joint-embedding predictive world models,'' \emph{arXiv:2602.18639}, 2026.
+\bibitem{sun2026intact}
+J.~Sun, Q.~Geng, J.~Du, H.~Xu, Y.~Wang, M.~Liu, H.~Zhao, G.~Zhang, et al., ``INTACT: Isomorphic intent-to-action learning for search-free world models,'' \emph{arXiv:2607.26056}, 2026.
+\bibitem{byrd2026cfjepa}
+M.~Byrd, R.~Wright, and S.~Ha, ``CF-JEPA: Improving robustness of JEPA world models via controllability factorization,'' \emph{arXiv:2610.00727}, 2026.
+\bibitem{zhang2026velocity}
+T.~Zhang, C.~Liu, Y.~L.~Liu, Z.~Zhao, J.~Chen, Y.~Xiao, J.~Li, Y.~Wang, and A.~Lamb, ``Frozen in a frame: The velocity blind spot in JEPA world models,'' \emph{arXiv:2610.04585}, 2026.
+\bibitem{toso2026unstable}
+L.~F.~Toso, Y.~LeCun, J.~Anderson, and O.~Bounou, ``Preserving unstable modes through inverse dynamics in JEPA world models,'' \emph{arXiv:2610.07540}, 2026.
+\bibitem{cheung2026onestep}
+J.~Cheung and Z.~He, ``One-step prediction fidelity is a poor proxy for planning performance in JEPA world models,'' in \emph{NeurIPS Workshop on World Models and Physical AI}, 2026.
+\bibitem{xu2026goodviews}
+A.~Xu, ``Good views are not enough: Global counterexamples for Gaussian-regularized JEPAs,'' \emph{arXiv:2611.12137}, 2026.
+\bibitem{sun2026sadl}
+J.~Sun, Y.~Feng, M.~Liu, H.~Xu, L.~Ye, Z.~Han, H.~Bai, Y.~Zhang, H.~Zhao, and G.~Zhang, ``SADL: On the demand-supply geometry of representation collapse,'' \emph{arXiv:2611.21596}, 2026.
+\bibitem{balestriero2026counterfactual}
+R.~Balestriero, Y.~LeCun, and K.~Varaku, ``Counterfactual world models: JEPAs that reason about ``what if'','' \emph{arXiv:2611.24778}, 2026.
+\bibitem{das2026notisotropic}
+R.~Das and P.~Chaudhari, ``LeJEPA features are not isotropic, and should not be,'' \emph{arXiv:2611.31216}, 2026.
+\bibitem{ren2026contentgeometry}
+M.~Ren, Y.~Wang, C.~Hoang, Y.~Kuang, and Y.~LeCun, ``The content-geometry tradeoff in world models: When JEPA learns latent maps,'' \emph{arXiv:2611.35007}, 2026.
+\bibitem{oved2026shorthops}
+T.~Oved and L.~Wolf, ``Short hops, long plans: Training-free long-horizon planning with JEPA world models,'' \emph{arXiv:2612.11606}, 2026.
+\bibitem{ren2026planningimitation}
+Z.~Ren, S.~Zhu, F.~Chen, Y.~Qiu, J.~Qiu, J.~Hu, Z.~Wang, and W.~Wu, ``Planning from imitation: Slow features and on-policy data for JEPA world models,'' \emph{arXiv:2612.22322}, 2026.
+\bibitem{liu2023flow}
+X.~Liu, C.~Gong, and Q.~Liu, ``Flow straight and fast: Learning to generate and transfer data with rectified flow,'' in \emph{Proc.\ ICLR}, 2023.
+\bibitem{lipman2023flow}
+Y.~Lipman, R.~T.~Q.~Chen, H.~Ben-Hamu, M.~Nickel, and M.~Le, ``Flow matching for generative modeling,'' in \emph{Proc.\ ICLR}, 2023.
+\bibitem{peebles2023dit}
+W.~Peebles and S.~Xie, ``Scalable diffusion models with transformers,'' in \emph{Proc.\ ICCV}, 2023.
+\bibitem{vaswani2017attention}
+A.~Vaswani, N.~Shazeer, N.~Parmar, J.~Uszkoreit, L.~Jones, A.~N.~Gomez, {\L}.~Kaiser, and I.~Polosukhin, ``Attention is all you need,'' in \emph{Proc.\ NeurIPS}, 2017.
+\bibitem{perez2018film}
+E.~Perez, F.~Strub, H.~de~Vries, V.~Dumoulin, and A.~Courville, ``FiLM: Visual reasoning with a general conditioning layer,'' in \emph{Proc.\ AAAI}, 2018.
+\bibitem{locatello2020slot}
+F.~Locatello, D.~Weissenborn, T.~Unterthiner, A.~Mahendran, G.~Heigold, J.~Uszkoreit, A.~Dosovitskiy, and T.~Kipf, ``Object-centric learning with slot attention,'' in \emph{Proc.\ NeurIPS}, 2020.
+\bibitem{zaheer2017deepsets}
+M.~Zaheer, S.~Kottur, S.~Ravanbakhsh, B.~Poczos, R.~Salakhutdinov, and A.~Smola, ``Deep sets,'' in \emph{Proc.\ NeurIPS}, 2017.
+\bibitem{park2025ogbench}
+S.~Park, K.~Frans, B.~Eysenbach, and S.~Levine, ``OGBench: Benchmarking offline goal-conditioned RL,'' in \emph{Proc.\ ICLR}, 2025.
+\bibitem{chi2023diffusion}
+C.~Chi, Z.~Xu, S.~Feng, E.~Cousineau, Y.~Du, B.~Burchfiel, R.~Tedrake, and S.~Song, ``Diffusion policy: Visuomotor policy learning via action diffusion,'' in \emph{Proc.\ RSS}, 2023.
+\bibitem{lerobot2024pusht}
+LeRobot Contributors, ``LeRobot Push-T demonstration datasets (\texttt{lerobot/pusht\_image}),'' \emph{Hugging Face Hub}, 2024.
+\bibitem{andrychowicz2017her}
+M.~Andrychowicz, F.~Wolski, A.~Ray, J.~Schneider, R.~Fong, P.~Welinder, B.~McGrew, J.~Tobin, P.~Abbeel, and W.~Zaremba, ``Hindsight experience replay,'' in \emph{Proc.\ NeurIPS}, 2017.
+\bibitem{loper2015smpl}
+M.~Loper, N.~Mahmood, J.~Romero, G.~Pons-Moll, and M.~J.~Black, ``SMPL: A skinned multi-person linear model,'' \emph{ACM Trans.\ Graph.}, 34(6), 2015.
+\bibitem{mahmood2019amass}
+N.~Mahmood, N.~Ghorbani, N.~F.~Troje, G.~Pons-Moll, and M.~J.~Black, ``AMASS: Archive of motion capture as surface shapes,'' in \emph{Proc.\ ICCV}, 2019.
+\bibitem{shen2024gvhmr}
+Z.~Shen, H.~Pi, Y.~Xia, Z.~Cen, S.~Peng, Z.~Hu, H.~Bao, R.~Hu, and X.~Zhou, ``World-grounded human motion recovery via gravity-view coordinates,'' in \emph{Proc.\ SIGGRAPH Asia}, 2024.
+\bibitem{rempe2021humor}
+D.~Rempe, T.~Birdal, A.~Hertzmann, J.~Yang, S.~Sridhar, and L.~J.~Guibas, ``HuMoR: 3D human motion model for robust pose estimation,'' in \emph{Proc.\ ICCV}, 2021.
+\bibitem{tevet2023mdm}
+G.~Tevet, S.~Raab, B.~Gordon, Y.~Shafir, D.~Cohen-Or, and A.~H.~Bermano, ``Human motion diffusion model,'' in \emph{Proc.\ ICLR}, 2023.
+\bibitem{ioffe2015batchnorm}
+S.~Ioffe and C.~Szegedy, ``Batch normalization: Accelerating deep network training by reducing internal covariate shift,'' in \emph{Proc.\ ICML}, 2015.
+\bibitem{ba2016layernorm}
+J.~L.~Ba, J.~R.~Kiros, and G.~E.~Hinton, ``Layer normalization,'' \emph{arXiv:1607.06450}, 2016.
+\bibitem{zhang2019rmsnorm}
+B.~Zhang and R.~Sennrich, ``Root mean square layer normalization,'' in \emph{Proc.\ NeurIPS}, 2019.
+\end{thebibliography}
+\endgroup
+
+% =============================================================================
+\newpage
+\appendix
+\section{Complete Mathematical Proofs}
+\label{app:proofs}
+% =============================================================================
+
+\paragraph{Proof of Theorem~\ref{thm:cgattn}.}
+Let $A = \sum_{j\in F} g_j e^{\ell_j} v_j$ and $D_F = \sum_{j\in F} g_j e^{\ell_j} + \varepsilon \ge \alpha e^{-C} + \varepsilon > 0$. Define the background terms $B_x = \sum_{j\in B} g_j(x) e^{\ell_j(x)} v_j(x)$ and $W_x = \sum_{j\in B} g_j(x) e^{\ell_j(x)} \le n\delta e^C$ (and analogously $B_{x'}, W_{x'}$). By the value norm cap $\norm{v_j}_2 \le V$, we have $\norm{A}_2 \le V D_F$, $\norm{B_x}_2 \le V W_x$, and $\norm{B_{x'}}_2 \le V W_{x'}$. Assuming without loss of generality $W_x \ge W_{x'}$:
+\begin{align}
+    \norm{y(x) - y(x')}_2 &= \norm{\frac{(W_{x'}-W_x)A + (D_F+W_{x'})B_x - (D_F+W_x)B_{x'}}{(D_F+W_x)(D_F+W_{x'})}}_2 \nonumber \\
+    &\le V\,\frac{(W_x - W_{x'})D_F + (D_F + W_{x'})W_x + (D_F + W_x)W_{x'}}{(D_F+W_x)(D_F+W_{x'})} \nonumber \\
+    &= \frac{2 V W_x}{D_F + W_x}.
+\end{align}
+Since $w \mapsto 2Vw/(D_F+w)$ is increasing in $w \ge 0$ and decreasing in $D_F > 0$, substituting $W_x \le n\delta e^C$ and $D_F \ge \alpha e^{-C}+\varepsilon$ yields Eq.~\eqref{eq:cgattn_bound}, attained when $W_x = W_{x'} = n\delta e^C$ and $B_x = -B_{x'} = V W_x u$. When $\delta=0$, $W_x = W_{x'} = 0$ and $y(x) = y(x')$ identically. \qed
+
+\paragraph{Proof of Proposition~\ref{prop:p16} (Coupled-Pair Symmetry).}
+Swapping $(z_1,g_1,\Delta z_1)\leftrightarrow(z_2,g_2,\Delta z_2)$ maps $(h_1,h_2)\mapsto(h_2,h_1)$, leaving symmetric DeepSets aggregation $\rho(h_1+h_2)$ strictly invariant. Under a goal-only swap $g_1\leftrightarrow g_2$, the multiset of input tuples to $\phi$ changes from $\{(z_1,g_1-z_1,\Delta z_1,p,\psi_{21}),(z_2,g_2-z_2,\Delta z_2,p,\psi_{12})\}$ to $\{(z_1,g_2-z_1,\Delta z_1,p,\tilde{\psi}_{21}),(z_2,g_1-z_2,\Delta z_2,p,\tilde{\psi}_{12})\}$. Whenever $g_1\neq g_2$ and $(z_1,\Delta z_1)\neq(z_2,\Delta z_2)$, these two multisets are strictly distinct (neither new tuple equals either original tuple simultaneously); conversely, if $(z_1,\Delta z_1)=(z_2,\Delta z_2)$, the two multisets coincide identically, matching physical permutation symmetry for indistinguishable objects. Because additive pooling $h_1+h_2$ is not globally injective over arbitrary feature vectors, strict output separation requires the learned encoder-readout pair to avoid additive collisions on the task manifold. \qed
+
+\paragraph{Proof of Proposition~\ref{prop:p17_18} (Post-IK Shortening, Reachable-Shell IK \& Uniform Root Tracking).}
+For $\norm{u}_2=\norm{v}_2=L$ and $z=(1-w)u+wv$, using $2\langle u,v\rangle = 2L^2 - \norm{u-v}_2^2$ gives
+\begin{equation}
+    \norm{z}_2^2 = \bigl((1-w)^2 + 2w(1-w) + w^2\bigr)L^2 - w(1-w)\norm{u-v}_2^2 = L^2 - w(1-w)\norm{u-v}_2^2.
+\end{equation}
+Projecting the velocity-guarded ankle target onto $\mathcal{S}(h;L_1,L_2)\cap\{y\ge y_0\}$ guarantees $d=\norm{a^*-h}_2\in(|L_1-L_2|,L_1+L_2)$ and $a^*_y, (a^*+b)_y \ge g$; placing the knee on the circle of center $h+se$ ($s=(L_1^2-L_2^2+d^2)/(2d)$) and radius $r_k=\sqrt{L_1^2-s^2}$ in the orthogonal plane ensures $\norm{k-h}_2=L_1$ and $\norm{a^*-k}_2=L_2$ exactly. Under bounded velocity bias $b_v$, the feedback recursion $\norm{e_{t+1}}_2 \le (1-\beta)(\norm{e_t}_2 + \Delta b_v)$ yields $\norm{e_t}_2 \le \frac{1-\beta}{\beta}\Delta b_v$ for all $t\ge 0$. \qed
+
+\paragraph{Proof of Proposition~\ref{prop:p22_24} (Residual Gain, Flight Curvature \& Blind Lag).}
+Expanding $\norm{D}_2^2 - \norm{D-\alpha V}_2^2$ yields $G(\alpha)=2\alpha\langle D,V\rangle - \alpha^2\norm{V}_2^2$, and telescoping edge-length shifts $\delta_{he}$ along path $\mathcal{P}(j)$ plus uniform lift $s_h$ bounds joint shift by $s_h + \sum_{e\in\mathcal{P}(j)}\delta_{he}$. For noisy height $\tilde{y}_t = y_t+\eta_t$ ($|\eta_t|\le\epsilon$), curvature error is $|\eta_{t-k}-\frac{1}{2}(\eta_{t-2k}+\eta_t)|\le 2\epsilon$; noiseless curvature is $0$ for affine paths and $C_*=\frac{1}{2}g(k\Delta)^2$ for free flight, separating cleanly whenever $C_* > 4\epsilon$. Balancing lag-$k$ noise $2\epsilon d_h/k$ against acceleration bias $\frac{1}{2}d_h A k$ yields the unique minimizer $k^*=2\sqrt{\epsilon/A}$. \qed
+
+\paragraph{Proof of Proposition~\ref{prop:p37_40} (Shrinkage, Bounded Leg Solve \& Coupled Drift Envelope).}
+Minimizing $\sum_{t\in g}\norm{D_t - a_g V_t}_2^2 + \tau(a_g - a_{\mathrm{pool}})^2$ over $a_g\in[0,1]$ gives the closed-form clipped shrinkage estimator. Modifying at most $6$ leg joints among $22$ joints by at most $\rho$ each bounds frame MPJPE change by $\frac{1}{22}\sum_{j=1}^{22}\norm{z_j-z_j^0}_2 \le 6\rho/22 = 0.2727\text{ cm}$ at $\rho=1\text{ cm}$. Finally, heading recursion $d_{t+1}\le (1-\beta)(d_t+\Delta b_\omega)+\beta\epsilon_\psi$ contracts to $D=\epsilon_\psi + c\Delta b_\omega$ ($c=(1-\beta)/\beta$); since $\norm{(R(\psi+\delta)-R(\psi))v}_2 \le V_{\max}\min(2,|\delta|)\le V_{\max}\min(2,D)$, horizontal position recursion $e_{t+1}\le (1-\beta)(e_t+\Delta(b_v+V_{\max}\min(2,D)))+\beta\epsilon_p$ contracts to $P = \epsilon_p + c\Delta(b_v+V_{\max}\min(2,D))$. \qed
+
+% =============================================================================
+\section{Executable CPU Unit Tests and Diagnostic Audits}
+\label{app:invariants}
+% =============================================================================
+Table~\ref{tab:invariants_app} lists 18 active CPU unit tests verifying algebraic identities and code behavior alongside 1 diagnostic unit test (\#9) for a reverted multi-object mechanism (19/19 pass on CPU; note these verify implementation and mathematical identities rather than empirical benchmark efficacy). Table~\ref{tab:audits_app} consolidates the seven cross-domain diagnostic audits and live keep-vs-reject outcomes, where conditional prediction credit beyond proprioception is defined as $Q = 1 - \mathrm{MSE}_{\mathrm{prop}+z}/\mathrm{MSE}_{\mathrm{prop}}$ and worst angular direction as $Q_{\min}=\min_\theta Q(\theta)$.
+
+\begin{table}[ht]
+\centering
+\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Executable CPU unit tests: 18 active tests plus 1 reverted-mechanism diagnostic test (\#9) (\textbf{19/19 PASS}).}
+\label{tab:invariants_app}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\# & Audited Property or Negative Control & Measured Result \\
+\midrule
+1 & Cosine-bounded causal attention worst-case ratio \& zero-gate leak & ratio $0.053\le 1.0$, leak $0.00\times 10^0$ \\
+2 & Strict $7\times 7$ local-RF halo boundary invariance & outside err $0.00\times 10^0$, inside $0.510$ \\
+3 & Group-averaged signed causal surplus vs.\ per-sample ReLU bias & ReLU bias $0.373$, signed $0.00\times 10^0$ \\
+4 & Negative controls: flashing lamp, glued sticker, untouched unknown & lamp $=0$, glued $=0$, untouched masked \\
+5 & Pre-LN isotropy rank, Zero-BN check, 2-obj Soft-NMS, adaptive scale & rank $16/15$, $0$ BN, sep $1.425$, $1.87\text{M}$ \\
+6 & Unfold \& scene-reuse bit-exactness + mean-shift exploit counterexample & err $0.00\times 10^0$, exploit pen $4.5\times 10^5$ \\
+7 & Self-verifying multi-object relocation negative control (moving cam) & cubes $1.00$, others/mov\_cam $=0.0$ \\
+8 & Cross-episode IQR/median static-fixture exclusion (moving-cam ctrl) & landmark $1.000$, dyn/mov\_cam $=0.0$ \\
+9 & \textit{[Reverted mechanism]} Shadow $d_{\mathrm{struct}}$, Hue-CF \& dual-slot NMS & shadow $5.6\times 10^{-16}$, 14px err $0.90\text{ px}$ \\
+10 & Zero-Init gated glimpse bypass parity, scene invariance \& $7\times 7$ RF & init/scene/gate/RF leak $=0.0\times 10^0$ \\
+\midrule
+11 & Symmetric bimodal obstacle-fork unit test (MSE vs.\ Slot Flow) & MSE $0.0\%$ vs.\ Flow $100.0\%$ ($40.2/59.8\%$) \\
+12 & Windowed guidance ($\tau<0.45\Rightarrow\eta=0$) \& per-slot gradient mask & arm grad leak $0.00\times 10^0$ \\
+13 & ODE step-halving convergence \& Zero-BN verification & err $(2/8/32)=.0206>.0048>.0007$ \\
+14 & $SE(2)$ invariance \& 4 hinged physical energies (zero in-distribution) & $SE(2)$ $2.53\times 10^{-7}$, $E_{\mathrm{valid}}=0.0$ \\
+15 & Analytic 2-bone leg IK exactness & target $3.73\times 10^{-9}\text{ m}$, bone $<3\times 10^{-7}\text{ m}$ \\
+16 & Coupled-pair swap invariance vs.\ goal-only swap multiset test & pair $<10^{-6}$, goal-only $0.385$ \\
+17 & Reachable-shell IK ($B=256$) \& 60s uniform root bound ($1{,}440$ steps) & bone $8.94\times 10^{-8}\text{ m}$, $0.66\le 0.72\text{ cm}$ \\
+18 & End-to-end 24-frame crossing-swap tracking + policy invariance & $0/24$ switches, policy diff $0.00\times 10^0$ \\
+19 & Object-only slot routing mask \& auxiliary dynamics-head backprop & scene/eff leak $0.00\times 10^0$, pair $<10^{-6}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Summary of cross-domain diagnostic audits and live closed-loop keep-vs-reject outcomes.}
+\label{tab:audits_app}
+\begin{tabular}{@{}p{3.6cm}p{6.6cm}p{4.0cm}@{}}
+\toprule
+Diagnostic Audit & Empirical Measurement & Design Outcome \\
+\midrule
+Projected vs.\ ordinary joint action+dynamics & Privileged Push-T: Joint $27.8\%$ $>$ Projected $24.4\%$ $>$ Action $20.5\%$; 3-Seed Push-T 1-Ch Clean $23.2\to 27.7\%$, but hurt 2-Ch \& won only $1/3$ OOD & \textbf{Reject as default} for frozen visual policies (aligned with ledger). \\
+Open-loop credit $Q$ vs.\ hard slot deletion & Open-loop 3D OOD-v1: Obj-only wins $72/80$ ($Q=+.002$ vs.\ $-.329$); Live 3D MuJoCo: $-20.0\%$ drop ($64.4\to 44.4\%$) & \textbf{Reject hard deletion}; retain soft asymmetric jitter. \\
+Worst-case retained permutation planning & Cuts burst-swap adverse 2-cube edits ($29\to 17$) but not persistent reversal ($2{,}236$) & Keep persistent tracker; fix $t=0$ discovery upstream. \\
+Minimax vs.\ uniform rank allocation & Uniform ($0.876$) outperforms minimax ($0.764$) under 12-clip calibration noise & \textbf{Reject minimax} on small validation splits. \\
+Spatial TV gate consistency ($\lambda_{\mathrm{TV}}=0.60$) & Push-T ID-OOD drift $0.39\text{ px}$ ($\mathrm{TV}=.064$); Clean 1-Ch $Q_{\min}=+.177$, object-slot OOD $Q_{\min}=+.008$ & \textbf{Keep} across 2D and 3D visual front-end. \\
+Privileged $SE(2)$ error-injection points (1-seed) & $84.5\%$ ($14/32$) $\to 0/32$ at $3.43\text{ px}$; $40.1\%$ at $23.9^\circ$; $11.1\%$ at $15.5\text{ px}+37.2^\circ$ & Shows sharp failure at tested $3.43\text{ px}$ / $23.9^\circ$ points. \\
+Hard $-5g_{\mathrm{eff}}$ veto + Hue-CF + dyn $R_{0.25}$ & Live \texttt{cube-double} regressed $7.03\to 13.67\text{ px}$ (gripper overlap blinds grasped cube) & \textbf{Reverted}; never apply hard veto at $t>0$. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================================
+\section{Complete Per-Seed and Per-Clip Breakdowns}
+\label{app:perseed}
+% =============================================================================
+Tables~\ref{tab:perseed_pusht}--\ref{tab:perclip_humanoid} list every individual random seed and held-out clip underlying our 3-seed tables in Section~\ref{sec:experiments}.
+
+\begin{table}[ht]
+\centering
+\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Official 2D Push-T complete per-seed breakdown across Seeds 0, 1, 2.}
+\label{tab:perseed_pusht}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Suite / Gate & Seed & Pos $R^2$ & Rot (L/M) & OOD 64D Rot & TV / Drift & Act Peak (Fin) & Joint Peak (Fin) \\
+\midrule
+Clean 1-Ch & 0 & 0.944 & 0.537 / 0.647 & --- & --- & 28.9\% (13.2\%) & 25.9\% (6.4\%) \\
+Clean 1-Ch & 1 & 0.917 & 0.360 / 0.326 & --- & --- & 11.5\% (8.6\%) & 25.1\% (10.9\%) \\
+Clean 1-Ch & 2 & 0.938 & 0.379 / 0.438 & --- & --- & 29.2\% (14.5\%) & 32.0\% (21.0\%) \\
+\midrule
+Distr.\ 1-Ch & 0 & 0.566 & 0.148 / 0.111 & +0.149 & 0.059 / 0.20 & 17.9\% / 14.7\% & 15.8\% / 14.4\% \\
+Distr.\ 1-Ch & 1 & 0.509 & 0.089 / 0.045 & +0.040 & 0.075 / 0.68 & 16.3\% / 20.4\% & 21.6\% / 20.0\% \\
+Distr.\ 1-Ch & 2 & 0.477 & 0.080 / 0.114 & +0.078 & 0.058 / 0.29 & 4.8\% / 8.7\% & 14.6\% / 11.5\% \\
+\midrule
+Distr.\ 2-Ch & 0 & 0.549 & 0.121 / 0.119 & +0.068 & 0.052 / 0.21 & 20.8\% / 19.2\% & 12.7\% / 14.4\% \\
+Distr.\ 2-Ch & 1 & 0.513 & 0.145 / 0.121 & +0.128 & 0.067 / 0.73 & 14.1\% / 16.5\% & 15.6\% / 14.7\% \\
+Distr.\ 2-Ch & 2 & 0.483 & 0.108 / 0.126 & +0.070 & 0.054 / 0.32 & 7.6\% / 5.5\% & 8.4\% / 9.8\% \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\footnotesize\noindent
+For distracting rows, Act Peak and Joint Peak list Seen / Unseen OOD live peak coverage (\%).
+\end{table}
+
+\begin{table}[ht]
+\centering
+\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{3D OGBench \texttt{visual-cube-single} per-seed breakdown across Seeds 1, 2, 3 (30 live eps/regime/seed). Columns report Direct Policy / Median-Candidate \texttt{dyn\_z} selector (not \texttt{RelationalFlowJEPA}).}
+\label{tab:perseed_cube}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Variant & Seed & ID Err (px) & Leak $\eta$ & ID Yaw (M) & Seen (Dir/Med) & OOD-v1 (Dir/Med) & Voronoi (Dir/Med) \\
+\midrule
+Clean (1-Ch) & 1 & 0.94 & 0.000 & +0.442 & 50.0\% / 60.0\% & --- & --- \\
+Clean (1-Ch) & 2 & 1.48 & 0.000 & +0.366 & 60.0\% / 46.7\% & --- & --- \\
+Clean (1-Ch) & 3 & 1.04 & 0.000 & +0.419 & 66.7\% / 63.3\% & --- & --- \\
+\midrule
+Locked Stem & 1 & 1.39 & 0.070 & +0.580 & 70.0\% / 53.3\% & 36.7\% / 30.0\% & 46.7\% / 30.0\% \\
+Locked Stem & 2 & 3.96 & 0.065 & +0.428 & 46.7\% / 60.0\% & 30.0\% / 23.3\% & 36.7\% / 36.7\% \\
+Locked Stem & 3 & 2.51 & 0.054 & +0.513 & 70.0\% / 66.7\% & 26.7\% / 30.0\% & 30.0\% / 36.7\% \\
+\midrule
++ Glimpse Bypass & 1 & 1.43 & 0.072 & +0.630 & 63.3\% / 56.7\% & 30.0\% / 40.0\% & 56.7\% / 40.0\% \\
++ Glimpse Bypass & 2 & 3.31 & 0.055 & +0.474 & 36.7\% / 43.3\% & 40.0\% / 33.3\% & 30.0\% / 33.3\% \\
++ Glimpse Bypass & 3 & 3.23 & 0.052 & +0.447 & 63.3\% / 63.3\% & 36.7\% / 33.3\% & 26.7\% / 43.3\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{3D SMPL-22 Human Motion per-seed summary (top) and per-clip 188-frame MPJPE (bottom, cm).}
+\label{tab:perclip_humanoid}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Seed & 24f (cm) & 188f (cm) & 11-Clip & Contact (cm/s) & Gain vs.\ Direct (95\% CI) & 60s Biased Peak XZ \\
+\midrule
+Seed 1 & 1.851 & 3.839 & 3.151 & 3.31 & $+0.472$ $[.146, .766]$ (9/12) & $2.269 \le 3.832$ PASS \\
+Seed 2 & 1.816 & 3.913 & 3.211 & 3.46 & $+0.397$ $[.094, .664]$ (9/12) & $2.237 \le 3.832$ PASS \\
+Seed 3 & 1.825 & 3.944 & 3.240 & 3.46 & $+0.366$ $[.072, .604]$ (9/12) & $2.280 \le 3.832$ PASS \\
+\bottomrule
+\end{tabular}
+\par\vspace{4pt}\footnotesize\noindent
+\textbf{Per-clip 188f MPJPE (cm, Clips C1--C12):} Direct Root Control: $4.37, 4.81, 3.30, 3.99, 4.07, 5.12, 3.73, 1.91, 3.15, 4.56, 0.79, 11.90$. CGF-JEPA (Seed~1): $\mathbf{3.97}, 5.55, \mathbf{2.52}, \mathbf{3.76}, \mathbf{3.31}, \mathbf{3.90}, \mathbf{2.89}, \mathbf{1.14}, \mathbf{2.03}, 4.69, 0.91, \mathbf{11.40}$.
+\end{table}
+
+\clearpage
+% =============================================================================
+\section{Complete Mathematical Formulations, Algorithms, and Training Protocols}
+\label{app:protocols}
+% =============================================================================
+
+\subsection{Full Objective Functions and Operator Definitions}
+
+\paragraph{Stage 1: Group-Averaged Signed Causal Discovery.}
+For spatial patch tokens $h_t(i,j)$ from a discarded offline discovery encoder, let $e^{\mathrm{act}}_t(i,j) = \norm{\hat{h}^{\mathrm{act}}_{t+1}(i,j) - h_{t+1}(i,j)}_2^2$, $e^{\mathrm{auto}}_t(i,j) = \norm{\hat{h}^{\mathrm{auto}}_{t+1}(i,j) - h_{t+1}(i,j)}_2^2$, and $e^{\mathrm{shuf}}_t(i,j)$ denote the action-conditioned, autonomous, and action-shuffled one-step prediction errors. Rather than applying per-sample $\mathrm{ReLU}(\cdot)$ (which creates positive Jensen bias under zero-mean noise), we aggregate signed causal surplus across temporal batches before rectifying:
+\begin{equation}
+\label{eq:signed_surplus}
+    S_{\mathrm{causal}}(i,j) = \max\!\left(0,\; \frac{1}{|\mathcal{B}|}\sum_{t\in\mathcal{B}} \bigl(\min(e^{\mathrm{auto}}_t(i,j),\, e^{\mathrm{shuf}}_t(i,j)) - e^{\mathrm{act}}_t(i,j)\bigr)\right).
+\end{equation}
+Persistent static landmarks (e.g., Push-T's fixed green goal imprint) are excluded via cross-episode median/IQR invariance whenever background motion passes a stationary-camera test, and discovery restarts (up to $3$ pure self-supervised retries) whenever spatial object variance exceeds $\mathrm{svar} > 0.022$.
+
+\paragraph{Stage 2: Sparse Causal Gate Locking with Spatial Total-Variation Consistency.}
+On the $16\times 16$ local-RF feature grid $u_{16}(x)$, the sparse causal gate produces $g(i,j) = \mathrm{clamp}((\sigma(\ell(i,j)) - 0.08)/0.92,\,0,\,1)$ and normalized spatial probability $p(x) = g(x) / (\sum_{i,j} g(i,j) + \varepsilon)$. Given nominal view $x$ and halo-free counterfactual view $\tilde{x}$ (random flat fill, procedural clutter, or $25\%$ rotated hard-edge bars outside the dilated foreground core), we jointly optimize stem and gate under \texttt{unknown} masking $m_{\mathrm{known}}\in\{0,1\}^{16\times 16}$:
+\begin{equation}
+\label{eq:gate_lock}
+    \mathcal{L}_{\mathrm{gate}} = \mathcal{L}_{\mathrm{BCE}}\bigl(\sigma(\ell(x)), y_{\mathrm{disc}};\, m_{\mathrm{known}}\bigr) + \mathcal{L}_{\mathrm{BCE}}\bigl(\sigma(\ell(\tilde{x})), y_{\mathrm{disc}};\, m_{\mathrm{known}}\bigr) + \lambda_{\mathrm{TV}} \cdot \frac{1}{2}\norm{p(x) - p(\tilde{x})}_1,
+\end{equation}
+with $\lambda_{\mathrm{TV}} = 0.60$.
+
+\paragraph{Stage 3: Frozen-Scene Representation Learning and Adaptive Soft-NMS Glimpses.}
+With the causal gate and scene stem core (\texttt{s1}, \texttt{s2}, \texttt{proj\_scene}) strictly frozen, differentiable peak-windowed Soft-NMS computes each object's sub-pixel centroid $\mu_m \in [-1,1]^2$ and adaptive glimpse zoom $\sigma_m \in [0.20, 0.55]$ inside a $5\times 5$ neighborhood around peak $p_m^*$ using weights $w_m(i,j) \propto \exp(g_{\mathrm{obj}}^{(m)}(i,j)/\tau_{\mathrm{nms}})$:
+\begin{equation}
+\label{eq:soft_nms}
+    \mu_m = \sum_{(i,j)\in\mathcal{N}_5(p_m^*)} w_m(i,j)\, c_{i,j}, \qquad
+    \sigma_m = \mathrm{clamp}\!\left(\kappa_\sigma \sqrt{\sum_{(i,j)\in\mathcal{N}_5(p_m^*)} w_m(i,j)\norm{c_{i,j}-\mu_m}_2^2 + \epsilon_\sigma},\; 0.20,\; 0.55\right).
+\end{equation}
+The zoomed $32\times 32$ bilinear crop is processed through the scale-conditioned stem (plus optional zero-initialized gated glimpse bypass Eq.~\eqref{eq:glimpse_res}) and trained with masked JEPA latent prediction, unsigned spatial Sobel/Laplacian autocorrelation decoding (zero \texttt{|FFT2|}), planar rotation orbit consistency, and pre-LayerNorm covariance isotropy $\mathcal{L}_{\mathrm{iso}} = \norm{\mathrm{Cov}(h_{\mathrm{pre}}) - I}_F^2 / d^2$.
+
+\paragraph{Layer 2 \& Layer 3: Windowed Energy-Guided ODE and Reachable-Shell Leg IK.}
+For constrained generation at flow time $\tau \in [0, 1]$, we evaluate physical energy $E(\hat{S}^{(1)})$ on the detached Tweedie endpoint $\hat{S}^{(1)} = S^{(\tau)} + (1-\tau)\mathrm{sg}(v_\psi)$ with active schedule $\eta(\tau) = \eta_0\mathbf{1}[\tau \ge 0.45]((\tau-0.45)/0.55)^2$, masking gradients strictly to permitted slots $M_{\mathrm{slot}}$ and clipping each slot update to $0.25\norm{v_\psi}$:
+\begin{equation}
+\label{eq:guided_ode}
+    \tilde{v}_\psi = v_\psi - \mathrm{clip}_{0.25\norm{v_\psi}}\!\left(\eta(\tau)\, M_{\mathrm{slot}} \odot \nabla_{S^{(\tau)}} E(\hat{S}^{(1)})\right).
+\end{equation}
+For 3D human legs with hip $h$, thigh/shin lengths $(L_1, L_2)$, ankle-to-toe vector $b$, and calibrated floor $g$, the velocity-guarded ankle target $a$ is projected onto the reachable shell $\mathcal{S}(h;L_1,L_2) \cap \{y \ge \max(g, g-b_y)\}$ to obtain $a^*$, placing the knee $k$ on the exact intersection circle of center $h + s e$ ($e=(a^*-h)/d$, $s=(L_1^2-L_2^2+d^2)/(2d)$) and radius $r_k=\sqrt{L_1^2-s^2}$ in the plane orthogonal to $e$ aligned with the predicted knee direction. Selecting trial stance blend $w \in \{0, 0.35, 0.70, 0.90, 1.0\}$ minimizes $\mathrm{slip}(w) + \lambda\norm{z_{\mathrm{leg}}(w)-z_{\mathrm{leg}}^0}_2$ subject to $\max_{j\in\mathcal{L}}\norm{z_j(w)-z_j^0}_2 \le \rho$ ($\rho = 1.0\text{ cm}$).
+
+\begin{algorithm}[ht]
+\caption{Three-Stage Zero-BN Visual Front-End Training \& Frozen-Scene Inference}
+\label{alg:visual}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Unlabeled trajectory dataset $\mathcal{D} = \{(x_t, a_t, x_{t+1})\}$, number of object slots $M$, optional glimpse bypass flag.
+\State \textbf{Stage 1 (Offline Causal Discovery):} Train discarded spatial teacher with action-conditioned, autonomous, and shuffled predictors; extract group-averaged signed surplus $S_{\mathrm{causal}}$ (Eq.~\eqref{eq:signed_surplus}), exclude static cross-episode fixtures, and retry up to $3\times$ if object $\mathrm{svar} > 0.022$.
+\State \textbf{Stage 2 (Gate Locking):} Jointly train strict $7\times 7$ local-RF stem and sparse causal gate $g(x)$ with halo-free counterfactuals ($25\%$ hard-edge rotated bars), \texttt{unknown} masking, and spatial TV consistency ($\lambda_{\mathrm{TV}}=0.60$, Eq.~\eqref{eq:gate_lock}).
+\State \textbf{Stage 3 (Frozen-Scene Representation Learning):} Freeze causal gate and scene stem core (\texttt{s1}, \texttt{s2}, \texttt{proj\_scene}); enable optional zero-initialized gated glimpse bypass (Eq.~\eqref{eq:glimpse_res}). Train cosine-bounded cross-attention, Soft-NMS glimpse poolers (Eq.~\eqref{eq:soft_nms}), masked JEPA predictor, spatial autocorrelation head, and pre-LN isotropy. Discard all auxiliary heads.
+\State \textbf{Deployed Forward Pass ($x_t \in [0,1]^{3\times 64\times 64}$):}
+\State \quad Compute scene grid $u_{16} \leftarrow \mathrm{Stem}_{\mathrm{scene}}(x_t)$ and sparse gates $(g_{\mathrm{eff}}, g_{\mathrm{obj}})$ (bit-exact invariant to Stage-3 weights).
+\State \quad Aggregate global slot $s_0$ via cosine-bounded causal cross-attention (Theorem~\ref{thm:cgattn}).
+\State \quad Extract continuous $(\mu_m, \sigma_m)_{m=1}^M$ via peak-windowed Soft-NMS (Eq.~\eqref{eq:soft_nms}); encode $32\times 32$ zoomed crops with $\mathrm{FiLM}(\log\sigma_m)$ and gated glimpse bypass into $s_{\mathrm{obj},m} = [3\tanh(h_m/3),\, \mathrm{coord}(\mu_m,\log\sigma_m)]$.
+\State \Return Typed Zero-BN slot set $S_t = [s_0, s_{\mathrm{eff}}, s_{\mathrm{obj},1:M}]$.
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[ht]
+\caption{Anchor-Grounded Slot Rectified-Flow Rollout with Direct Root Routing \& Bounded Leg IK}
+\label{alg:humanoid}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Initial pose frames $J_{0:1} \in \R^{2\times 22\times 3}$, command stream $\{c_t\}_{t=1}^T$, trained \texttt{RelationalFlowJEPA} $v_\psi$, calibration stratum gains $\{a_g\}_{g=0}^2$, bound $\rho = 1.0\text{ cm}$.
+\State Calibrate floor elevation strictly causally: $g \leftarrow \min_{t\in\{0,1\},\, j\in\{\mathrm{L/R\ ankle,toe}\}} J_{t,j,y}$.
+\State Pack anchor state $S_1 \in \R^{8\times 32}$ in pelvis-centered heading-aligned $SE(2)$ coordinates; initialize root $(p_1, \psi_1)$.
+\For{$t = 1, \dots, T-1$}
+    \State Update world root directly from $c_t$: $(p_{t+1}, \psi_{t+1}) \leftarrow \mathrm{Integrate}(p_t, \psi_t, c_t)$ (or uniform feedback $\beta = 1-e^{-1/12}$ under noisy independent references).
+    \State Form cumulative root conditioning $\phi(r_{t+1}, \psi_{t+1})$ and set $S^{(0)} \leftarrow 0$.
+    \For{$k = 0, \dots, 3$} \Comment{4-step deterministic rectified-flow ODE ($\Delta\tau = 0.25$)}
+        \State $S^{((k+1)/4)} \leftarrow S^{(k/4)} + \Delta\tau\, v_\psi(S^{(k/4)}, k/4 \mid (S_1, S_1), [c_t, \phi(r_{t+1}, \psi_{t+1})])$.
+    \EndFor
+    \State Assign command stratum $g \in \{0, 1, 2\}$ and apply calibrated shrinkage: $\hat{S}_{t+1} \leftarrow S_1 + a_g \sigma_{\mathrm{res}} S^{(1)}$.
+    \State Decode canonical local joints, restore bone lengths outward from pelvis, lift above floor $g$, and transform to world coordinates $z^0_{t+1}$.
+    \State Solve reachable-shell leg IK over trial stance blends $w \in \{0, 0.35, 0.70, 0.90, 1.0\}$; choose $w^*$ minimizing $\mathrm{slip}(w) + \lambda\norm{z_{\mathrm{leg}}(w) - z_{\mathrm{leg}}^0}_2$ subject to $\max_{j\in\mathcal{L}}\norm{z_j(w) - z_j^0}_2 \le \rho$.
+\EndFor
+\State \Return World-space 3D skeletal rollout $\{J_t\}_{t=1}^T$ with exact bone lengths and $0.000\text{ mm}$ floor penetration.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Architecture Parameter Budget, Hyperparameters, and Anti-Leakage Controls}
+\paragraph{Architecture Parameter Budget.}
+The deployed visual encoder totals $1.87\text{M}$ parameters ($456\text{K}$ shared stem, $28\text{K}$ causal gate, $443\text{K}$ cosine-bounded cross-attention and scene projection, $946\text{K}$ effector and object glimpse poolers), or $2.00\text{M}$ with the $+127\text{K}$ zero-initialized gated glimpse bypass. All auxiliary discovery and training heads are discarded prior to deployment. The shared Layer-2 \texttt{RelationalFlowJEPA} Transformer architecture class (depth $3$, $4$ heads) instantiates with $827\text{K}$ parameters for 3-slot visual robotics ($d_{\mathrm{model}}=128$, $d_{\mathrm{cond}}=5$) and $1.29\text{M}$ parameters for 8-slot human motion ($d_{\mathrm{model}}=160$, $d_{\mathrm{cond}}=14$), and the 3D relational flow policy uses $1.85\text{M}$ parameters.
+
+\paragraph{Hyperparameters and Hardware.}
+All experiments run on a single AMD RX 9070 GPU (\texttt{PyTorch 2.15+rocm10.2}, \texttt{bfloat16} autocast, \texttt{AdamW}, cosine schedule). Visual front-end: discovery $750$--$850$ steps (up to 3 pure-SSL compactness retries, $\mathrm{svar}\le 0.022$), gate locking $360$--$433$ steps (batch size $48$, $\lambda_{\mathrm{TV}}=0.60$, $25\%$ hard-edge bar counterfactuals), frozen-scene representation learning $1{,}100$--$1{,}300$ steps (batch size $48$, $K=4$, $\mathrm{lr}=5\times 10^{-4}\to 5\times 10^{-5}$, EMA $\tau=0.992$). Visual policies: Push-T chunk actor $1{,}400$ steps (batch size $128$, $K=4$, $\mathrm{lr}=10^{-3}$); 3D relational flow policy $4{,}500$ steps (batch size $256$, horizon $8$, $85\%$ post-retract HER, $w_{\mathrm{paired}}=0.55$, 6-step ODE, MuJoCo 3.3.7). Humanoid dynamics: $2{,}800$ steps (batch size $128$, $\mathrm{lr}=4\times 10^{-4}\to 10^{-5}$, weight decay $2\times 10^{-2}$, 4-step deterministic ODE, bounded leg solve $\rho=1.0\text{ cm}$, $\lambda=0.1$).
+
+\paragraph{Anti-Leakage Safeguards.}
+Four automated assertions guard every benchmark: (1) strict train/test episode disjointness on Push-T and OGBench; (2) mandatory $0/15$ zero-action control on \texttt{visual-cube-double} and $6.90\%$ 3-seed stationary-pusher mean ($9.15\%$ Seed~0) reporting on Push-T; (3) bit-exact $0.0\times 10^0$ raw-\texttt{.npz} future-shift causality verification on SMPL-22 human clips; and (4) strict quarantine of superseded or failed runs in the project Data Ledger.
+
+\end{document}

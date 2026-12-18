@@ -1,0 +1,316 @@
+{
+  "benchmark": "SCG_JEPA_v10_2_P25_P29_P30_Official_PushT_Opt",
+  "seed": 1,
+  "p29_tv_weight": 0.6,
+  "aux_dyn_weight": 0.35,
+  "stationary_pusher_control": {
+    "mean_max_cov": 0.08181614209486276,
+    "mean_final_cov": 0.08181614209486276,
+    "n_episodes": 16
+  },
+  "suites": {
+    "official_pusht_96_distracting": {
+      "SCG-v10.2-P29-2ChGate": {
+        "r2_p": 0.3263428488859221,
+        "r2_bxy": 0.51311424695348,
+        "r2_brot_lin": 0.14491915605757832,
+        "r2_brot_quad": 0.11257739088688967,
+        "quad_best_lambda": 1.0,
+        "r2_brot_mlp": 0.12058574503282687,
+        "id_ang_mae_deg": 36.95993423461914,
+        "id_half_turn_rate": 0.07787958532571793,
+        "r2_eta": 0.20951203832427712,
+        "erank": 3.2832493782043457,
+        "salience_id_orig_px96": 15.230513572692871,
+        "salience_id_cent_px96": 15.804006576538086,
+        "ood_zs_bxy": 0.35901410717282767,
+        "ood_zs_brot_lin": 0.12789104691662906,
+        "ood_zs_brot_quad": -0.010247150683472095,
+        "ood_zs_brot_mlp": 0.09194103787536939,
+        "ood_zs_ang_mae_deg": 37.707489013671875,
+        "ood_zs_half_turn_rate": 0.08131544291973114,
+        "ood_refit_brot_epclean": -0.23330301293319688,
+        "salience_ood_orig_px96": 15.24635124206543,
+        "salience_ood_cent_px96": 15.940361976623535,
+        "obj32_slice": {
+          "r2_p": 0.23103132904821777,
+          "r2_bxy": 0.3152700243697405,
+          "r2_brot_lin": 0.09402803413542193,
+          "r2_brot_quad": 0.06823806230169815,
+          "quad_best_lambda": 100.0,
+          "r2_brot_mlp": 0.07820756901009529,
+          "id_ang_mae_deg": 38.77389907836914,
+          "id_half_turn_rate": 0.08802355825901031,
+          "r2_eta": 0.2546430625042364,
+          "erank": 1.5796157121658325,
+          "ood_zs_bxy": 0.19651226595724508,
+          "ood_zs_brot_lin": 0.08657147633232637,
+          "ood_zs_brot_quad": -0.14232444424765422,
+          "ood_zs_brot_mlp": 0.08074484879000582,
+          "ood_zs_ang_mae_deg": 38.46511459350586,
+          "ood_zs_half_turn_rate": 0.08229712396860123,
+          "ood_refit_brot_epclean": -0.14775516121735754
+        },
+        "p26_p30_audit": {
+          "bxy": {
+            "id_full64": {
+              "Q": 0.3812,
+              "Q_min": 0.1461
+            },
+            "ood_full64": {
+              "Q": 0.2239,
+              "Q_min": -0.0353
+            },
+            "id_obj32": {
+              "Q": 0.207,
+              "Q_min": 0.0472
+            },
+            "ood_obj32": {
+              "Q": 0.1095,
+              "Q_min": -0.028
+            }
+          },
+          "brot": {
+            "id_full64": {
+              "Q": 0.0151,
+              "Q_min": 0.0151
+            },
+            "ood_full64": {
+              "Q": 0.0004,
+              "Q_min": 0.0004
+            },
+            "id_obj32": {
+              "Q": -0.0002,
+              "Q_min": -0.0002
+            },
+            "ood_obj32": {
+              "Q": 0.0013,
+              "Q_min": 0.0013
+            }
+          }
+        },
+        "p29_paired_tv_id_ood": 0.0670190155506134,
+        "p29_center_drift_px96": 0.7325243949890137,
+        "train_sec": 227.3,
+        "n_params": 1872886,
+        "live_seen_actonly": {
+          "mean_max_cov": 0.14107160928871165,
+          "mean_final_cov": 0.06300023019721025,
+          "sr_75": 0.0,
+          "sr_95": 0.0,
+          "latency_ms": 10.998614625023038,
+          "n_episodes": 16
+        },
+        "live_ood_actonly": {
+          "mean_max_cov": 0.16460172175955226,
+          "mean_final_cov": 0.02995274471211099,
+          "sr_75": 0.0,
+          "sr_95": 0.0,
+          "latency_ms": 11.041031500089957,
+          "n_episodes": 16
+        },
+        "live_seen_p25joint": {
+          "mean_max_cov": 0.1560799375167126,
+          "mean_final_cov": 0.038522696071726134,
+          "sr_75": 0.0,
+          "sr_95": 0.0,
+          "latency_ms": 10.730814874850694,
+          "n_episodes": 16
+        },
+        "live_ood_p25joint": {
+          "mean_max_cov": 0.14658511635641747,
+          "mean_final_cov": 0.05682441105089797,
+          "sr_75": 0.0,
+          "sr_95": 0.0,
+          "latency_ms": 11.034684000005655,
+          "n_episodes": 16
+        }
+      },
+      "SCG-v10.2-P29-1ChGate": {
+        "r2_p": 0.318454397131962,
+        "r2_bxy": 0.5094544456345966,
+        "r2_brot_lin": 0.0886394216250036,
+        "r2_brot_quad": 0.07659112363635318,
+        "quad_best_lambda": 100.0,
+        "r2_brot_mlp": 0.044706515705996874,
+        "id_ang_mae_deg": 39.42396545410156,
+        "id_half_turn_rate": 0.1066753938794136,
+        "r2_eta": 0.1150801449669468,
+        "erank": 3.6801068782806396,
+        "salience_id_orig_px96": 15.28623104095459,
+        "salience_id_cent_px96": 16.088136672973633,
+        "ood_zs_bxy": 0.47136834716871523,
+        "ood_zs_brot_lin": 0.04016806259022426,
+        "ood_zs_brot_quad": 0.008581402302159258,
+        "ood_zs_brot_mlp": 0.03579782333425785,
+        "ood_zs_ang_mae_deg": 41.334007263183594,
+        "ood_zs_half_turn_rate": 0.11518324911594391,
+        "ood_refit_brot_epclean": -0.26063012898719573,
+        "salience_ood_orig_px96": 15.256120681762695,
+        "salience_ood_cent_px96": 16.087230682373047,
+        "obj32_slice": {
+          "r2_p": 0.22469249061605617,
+          "r2_bxy": 0.33068295438079165,
+          "r2_brot_lin": 0.06400668364192813,
+          "r2_brot_quad": 0.07411244362903102,
+          "quad_best_lambda": 0.01,
+          "r2_brot_mlp": 0.05621825234753708,
+          "id_ang_mae_deg": 38.52921676635742,
+          "id_half_turn_rate": 0.08884162455797195,
+          "r2_eta": 0.1528592849671544,
+          "erank": 1.7510989904403687,
+          "ood_zs_bxy": 0.2888350180579018,
+          "ood_zs_brot_lin": 0.05607783444794728,
+          "ood_zs_brot_quad": -0.05053465332425788,
+          "ood_zs_brot_mlp": 0.06639378617734554,
+          "ood_zs_ang_mae_deg": 38.097354888916016,
+          "ood_zs_half_turn_rate": 0.08393324911594391,
+          "ood_refit_brot_epclean": -0.3648715942067301
+        },
+        "p26_p30_audit": {
+          "bxy": {
+            "id_full64": {
+              "Q": 0.3674,
+              "Q_min": 0.1054
+            },
+            "ood_full64": {
+              "Q": 0.3318,
+              "Q_min": 0.0493
+            },
+            "id_obj32": {
+              "Q": 0.2202,
+              "Q_min": -0.0123
+            },
+            "ood_obj32": {
+              "Q": 0.2048,
+              "Q_min": -0.0346
+            }
+          },
+          "brot": {
+            "id_full64": {
+              "Q": 0.0101,
+              "Q_min": 0.0101
+            },
+            "ood_full64": {
+              "Q": -0.0233,
+              "Q_min": -0.0233
+            },
+            "id_obj32": {
+              "Q": 0.0104,
+              "Q_min": 0.0104
+            },
+            "ood_obj32": {
+              "Q": 0.0073,
+              "Q_min": 0.0073
+            }
+          }
+        },
+        "p29_paired_tv_id_ood": 0.07520706206560135,
+        "p29_center_drift_px96": 0.6837836503982544,
+        "train_sec": 178.5,
+        "n_params": 1872789,
+        "live_seen_actonly": {
+          "mean_max_cov": 0.1631970538670914,
+          "mean_final_cov": 0.08424093726557813,
+          "sr_75": 0.0,
+          "sr_95": 0.0,
+          "latency_ms": 10.710615625030186,
+          "n_episodes": 16
+        },
+        "live_ood_actonly": {
+          "mean_max_cov": 0.20440107059326232,
+          "mean_final_cov": 0.06578946773393096,
+          "sr_75": 0.0,
+          "sr_95": 0.0,
+          "latency_ms": 10.986874874970454,
+          "n_episodes": 16
+        },
+        "live_seen_p25joint": {
+          "mean_max_cov": 0.21599113634470365,
+          "mean_final_cov": 0.064876351804355,
+          "sr_75": 0.0,
+          "sr_95": 0.0,
+          "latency_ms": 10.727933875150484,
+          "n_episodes": 16
+        },
+        "live_ood_p25joint": {
+          "mean_max_cov": 0.20013493718887565,
+          "mean_final_cov": 0.07290698279581852,
+          "sr_75": 0.0,
+          "sr_95": 0.0,
+          "latency_ms": 10.99178262510577,
+          "n_episodes": 16
+        }
+      }
+    },
+    "official_pusht_96_clean": {
+      "SCG-v10.2-P29-1ChGate": {
+        "r2_p": 0.5579650715124032,
+        "r2_bxy": 0.9174335006432306,
+        "r2_brot_lin": 0.3603240213676888,
+        "r2_brot_quad": 0.34451604167587146,
+        "quad_best_lambda": 0.01,
+        "r2_brot_mlp": 0.32629709317108946,
+        "id_ang_mae_deg": 28.334428787231445,
+        "id_half_turn_rate": 0.055628273636102676,
+        "r2_eta": 0.0,
+        "erank": 5.3444504737854,
+        "salience_id_orig_px96": 6.369029521942139,
+        "salience_id_cent_px96": 4.351263999938965,
+        "obj32_slice": {
+          "r2_p": 0.554351614733781,
+          "r2_bxy": 0.9089938457454474,
+          "r2_brot_lin": 0.2848568202113832,
+          "r2_brot_quad": 0.43452014482292084,
+          "quad_best_lambda": 100.0,
+          "r2_brot_mlp": 0.2932278936072883,
+          "id_ang_mae_deg": 30.092321395874023,
+          "id_half_turn_rate": 0.05710078775882721,
+          "r2_eta": 0.0,
+          "erank": 5.400636672973633
+        },
+        "p26_p30_audit": {
+          "bxy": {
+            "id_full64": {
+              "Q": 0.8659,
+              "Q_min": 0.8196
+            },
+            "id_obj32": {
+              "Q": 0.8522,
+              "Q_min": 0.8087
+            }
+          },
+          "brot": {
+            "id_full64": {
+              "Q": 0.1878,
+              "Q_min": 0.1878
+            },
+            "id_obj32": {
+              "Q": 0.1434,
+              "Q_min": 0.1434
+            }
+          }
+        },
+        "train_sec": 217.4,
+        "n_params": 1872789,
+        "live_clean_actonly": {
+          "mean_max_cov": 0.11515165537779329,
+          "mean_final_cov": 0.0861130765324715,
+          "sr_75": 0.0,
+          "sr_95": 0.0,
+          "latency_ms": 8.79140537510466,
+          "n_episodes": 16
+        },
+        "live_clean_p25joint": {
+          "mean_max_cov": 0.25149387061081835,
+          "mean_final_cov": 0.10904812208807027,
+          "sr_75": 0.0625,
+          "sr_95": 0.0,
+          "latency_ms": 8.852000000042608,
+          "n_episodes": 16
+        }
+      }
+    }
+  },
+  "total_wall_seconds": 794.0
+}
